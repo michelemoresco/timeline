@@ -292,6 +292,17 @@ body.gtfull main{max-width:none}
 .gpk.ind{margin-left:18px}.gpk.ind2{margin-left:36px}
 #gsave{width:100%;padding:16px;font-size:18px;border-radius:14px}
 #gdel{color:var(--red);border-color:var(--red);padding:12px}
+#gxm{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center;z-index:60}
+#gxm[hidden]{display:none}
+#gxgo{width:100%;padding:16px;font-size:18px;border-radius:14px}
+/* tablet / telefono in orizzontale: tutta la larghezza */
+@media (max-width:1100px){main{max-width:none}}
+@media (orientation:landscape) and (max-height:520px){
+ body.bdfull .hd,body.bdfull .foot,body.bdfull main>.note,body.bdfull #now,body.bdfull #filters{display:none}
+ body.bdfull main{max-width:none;padding:8px 12px 0}
+ body.bdfull .tabs{margin:0 0 6px}
+ body.bdfull .bs{height:calc(100vh - 175px);min-height:170px}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#f3f3f2"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Timeline">
 </head>
@@ -326,6 +337,12 @@ body.gtfull main{max-width:none}
 <div class="note">Formato</div><div class="seg"><button type="button" data-x="f:pdf" class="on">PDF</button><button type="button" data-x="f:jpg">JPG</button></div>
 <div class="note">Sfondo</div><div class="seg"><button type="button" data-x="b:white" class="on">Bianco</button><button type="button" data-x="b:black">Nero</button></div>
 <button class="pri" id="xgo">Scarica</button>
+</div></div>
+<div id="gxm" hidden><div class="sheet">
+<div class="sh"><b>Esporta Gantt</b><button class="ic" id="gxx">✕</button></div>
+<div class="note">Formato</div><div class="seg"><button type="button" data-gx="pdf" class="on">PDF</button><button type="button" data-gx="xlsx">Excel</button></div>
+<div class="note" id="gxn">Il PDF è un’immagine del grafico, con il colore dei gruppi.</div>
+<button class="pri" id="gxgo">Scarica</button>
 </div></div>
 <div id="gmodal" hidden><div class="sheet">
 <div class="sh"><b id="gtitle">Gantt</b><button class="ic" id="gx">✕</button></div>
@@ -581,8 +598,9 @@ function gSpan(g){
   if(g.start&&g.end)return{s:g.start,e:g.end,sum:false};return null}
 function ganttView(){
   const G=BD.gantt,cb=BS.boards.find(b=>b.id===BS.cur);
-  const tb=`<div class="wk"><button data-act="gadd">＋ Aggiungi dalla lavagna</button><span class="gseg"><button data-act="gsc" data-v="d" class="${gscale==='d'?'on':''}">Giorni</button><button data-act="gsc" data-v="w" class="${gscale==='w'?'on':''}">Settimane</button></span><span class="note">Lavagna: ${esc(cb.name)}</span></div>`;
-  if(!G.length)return tb+'<div class="empty">Nessun elemento. Tocca “Aggiungi dalla lavagna” per inserire gruppi o idee, poi aggiungi i sottoelementi con le loro date.</div>';
+  const tb=`<div class="wk"><span class="gseg"><button data-act="gsc" data-v="d" class="${gscale==='d'?'on':''}">Giorni</button><button data-act="gsc" data-v="w" class="${gscale==='w'?'on':''}">Settimane</button></span><span class="note">Lavagna: ${esc(cb.name)}</span></div>`;
+  const gbot=`<div class="wk wkb"><button data-act="gadd">＋ Aggiungi dalla lavagna</button><button data-act="gexp" title="Scarica come PDF o Excel">⬇ Esporta</button></div>`;
+  if(!G.length)return tb+'<div class="empty">Nessun elemento. Usa “Aggiungi dalla lavagna” qui sotto (o il + tondo) per inserire gruppi o idee, poi aggiungi i sottoelementi con le loro date.</div>'+gbot;
   const pxd=gscale==='d'?28:10;let min=today(),max=addDays(today(),14);
   G.forEach(g=>{const sp=gSpan(g);if(sp){if(sp.s<min)min=sp.s;if(sp.e>max)max=sp.e}});
   min=addDays(min,-2);max=addDays(max,3);
@@ -603,8 +621,92 @@ function ganttView(){
     rows+=`<div class="gr gp" style="--c:${inf.color}"><div class="gl"><i class="gd"></i><span class="gn" data-act="gedit" data-g="${g.id}">${esc(inf.name)}</span><button class="gx" data-act="gsub" data-g="${g.id}" title="Aggiungi sottoelemento">＋</button></div><div class="gc" style="width:${W}px;${bg}">${td}${sp?bar(sp,sp.sum?'sum':'',`data-g="${g.id}"`,sp.sum?'':(sp.e!==sp.s?esc(dmS(sp.s)+'–'+dmS(sp.e)):'')):''}</div></div>`;
     (g.subs||[]).forEach(x=>{
       rows+=`<div class="gr gs" style="--c:${inf.color}"><div class="gl"><span class="gn ind${x.done?' dn':''}" data-act="gedit" data-g="${g.id}" data-s="${x.id}">${esc(x.name)}</span></div><div class="gc" style="width:${W}px;${bg}">${td}${x.start&&x.end?bar({s:x.start,e:x.end},x.done?'dn':'',`data-g="${g.id}" data-s="${x.id}"`,(gDur(x.start,x.end)+1)*pxd>90?esc(dmS(x.start)+'–'+dmS(x.end)):''):''}</div></div>`})});
-  return tb+`<div class="gb"><div class="gt"><div class="gr gh"><div class="gl"></div><div class="gct" style="width:${W}px"><div class="gm">${mh}</div><div class="gdays">${dh}</div></div></div>${rows}</div></div>`;
+  return tb+`<div class="gb"><div class="gt"><div class="gr gh"><div class="gl"></div><div class="gct" style="width:${W}px"><div class="gm">${mh}</div><div class="gdays">${dh}</div></div></div>${rows}</div></div>${gbot}`;
 }
+function ganttModel(){const rows=[];let min=today(),max=addDays(today(),14);
+  BD.gantt.forEach(g=>{const inf=gInfo(g),sp=gSpan(g);if(sp){if(sp.s<min)min=sp.s;if(sp.e>max)max=sp.e}
+    rows.push({t:'p',a:inf.name,b:'',s:sp?sp.s:null,e:sp?sp.e:null,sum:sp?sp.sum:false,done:!!(g.subs.length&&g.subs.every(x=>x.done)),c:inf.color});
+    g.subs.forEach(x=>rows.push({t:'s',a:inf.name,b:x.name,s:x.start,e:x.end,done:!!x.done,c:inf.color}))});
+  min=addDays(min,-2);max=addDays(max,3);return{min,max,n:gDur(min,max)+1,rows}}
+function gStatus(r){if(r.done)return 'Completato';if(!r.s)return '';const t=today();return r.e<t?'Scaduto':r.s<=t?'In corso':'Da fare'}
+function crc32(b){let c,crc=-1;for(let i=0;i<b.length;i++){c=(crc^b[i])&255;for(let k=0;k<8;k++)c=c&1?(c>>>1)^0xEDB88320:c>>>1;crc=(crc>>>8)^c}return(crc^-1)>>>0}
+function zipStore(files){const enc=new TextEncoder(),loc=[],cen=[];let off=0;
+  const u16=(v,x)=>v.push(x&255,(x>>8)&255),u32=(v,x)=>v.push(x&255,(x>>8)&255,(x>>16)&255,(x>>>24)&255);
+  const chunks=[],push=a=>{chunks.push(a instanceof Uint8Array?a:Uint8Array.from(a))};
+  files.forEach(f=>{const nm=enc.encode(f.n),data=typeof f.d==='string'?enc.encode(f.d):f.d,crc=crc32(data),h=[];
+    u32(h,0x04034b50);u16(h,20);u16(h,0x0800);u16(h,0);u16(h,0);u16(h,20513);u32(h,crc);u32(h,data.length);u32(h,data.length);u16(h,nm.length);u16(h,0);
+    push(h);push(nm);push(data);
+    const c=[];u32(c,0x02014b50);u16(c,20);u16(c,20);u16(c,0x0800);u16(c,0);u16(c,0);u16(c,20513);u32(c,crc);u32(c,data.length);u32(c,data.length);u16(c,nm.length);u16(c,0);u16(c,0);u16(c,0);u16(c,0);u32(c,0);u32(c,off);
+    cen.push(Uint8Array.from(c),nm);off+=h.length+nm.length+data.length});
+  let cs=0;cen.forEach(a=>{cs+=a.length;push(a)});
+  const e=[];u32(e,0x06054b50);u16(e,0);u16(e,0);u16(e,files.length);u16(e,files.length);u32(e,cs);u32(e,off);u16(e,0);push(e);
+  let len=0;chunks.forEach(a=>len+=a.length);const out=new Uint8Array(len);let p=0;chunks.forEach(a=>{out.set(a,p);p+=a.length});return out}
+function makeXlsx(raw){
+  const m=ganttModel(),cb=BS.boards.find(b=>b.id===BS.cur),esc2=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const wk=m.n>200,cols=wk?Math.ceil(m.n/7):m.n,FC=7;   // timeline starts at column G
+  const colName=n=>{let r='';while(n>0){const k=(n-1)%26;r=String.fromCharCode(65+k)+r;n=Math.floor((n-1)/26)}return r};
+  const ser=ymdS=>{const d=fromYmd(ymdS);return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/864e5)};
+  const lighten=c=>{const v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));return v.map(x=>Math.round(x+(255-x)*.55).toString(16).padStart(2,'0')).join('')};
+  const fillKeys=[];const fillId=(c,dn)=>{const k=c.slice(1)+(dn?'L':'');let i=fillKeys.indexOf(k);if(i<0){fillKeys.push(k);i=fillKeys.length-1}return i};
+  m.rows.forEach(r=>{r._f=fillId(r.c,r.done)});
+  const fills=fillKeys.map(k=>{const hex=k.endsWith('L')?lighten('#'+k.slice(0,6)):k.slice(0,6);return `<fill><patternFill patternType="solid"><fgColor rgb="FF${hex.toUpperCase()}"/><bgColor indexed="64"/></patternFill></fill>`});
+  const FILL0=3; // none, gray125, header
+  const xfs=['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>','<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>','<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>','<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>','<xf numFmtId="165" fontId="2" fillId="2" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" textRotation="90"/></xf>','<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>','<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center"/></xf>'];
+  const XF0=xfs.length;fillKeys.forEach((k,i)=>xfs.push(`<xf numFmtId="0" fontId="0" fillId="${FILL0+i}" borderId="0" xfId="0" applyFill="1"/>`));
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="d/m"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><sz val="8"/><color rgb="FF666666"/><name val="Calibri"/></font></fonts><fills count="${FILL0+fills.length}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDEDED"/><bgColor indexed="64"/></patternFill></fill>${fills.join('')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD0D0D0"/></left><right style="thin"><color rgb="FFD0D0D0"/></right><top style="thin"><color rgb="FFD0D0D0"/></top><bottom style="thin"><color rgb="FFD0D0D0"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const S=(ref,t,st)=>`<c r="${ref}" t="inlineStr"${st?` s="${st}"`:''}><is><t>${esc2(t)}</t></is></c>`;
+  let rows=`<row r="1">${S('A1','Gantt · '+cb.name,1)}</row><row r="2">${S('A2','Esportato il '+fdn(Date.now()),5)}</row>`;
+  let hdr=['Elemento','Sottoelemento','Inizio','Fine','Giorni','Stato'].map((t,i)=>S(colName(i+1)+'3',t,3)).join('');
+  for(let k=0;k<cols;k++)hdr+=`<c r="${colName(FC+k)}3" s="4"><v>${ser(addDays(m.min,k*(wk?7:1)))}</v></c>`;
+  rows+=`<row r="3" ht="46" customHeight="1">${hdr}</row>`;
+  m.rows.forEach((r,idx)=>{const R=idx+4;let c=S('A'+R,r.a,r.t==='p'?1:0)+(r.b?S('B'+R,r.b,0):'');
+    if(r.s){c+=`<c r="C${R}" s="2"><v>${ser(r.s)}</v></c><c r="D${R}" s="2"><v>${ser(r.e)}</v></c><c r="E${R}" s="6"><v>${gDur(r.s,r.e)+1}</v></c>`}
+    const st=gStatus(r);if(st)c+=S('F'+R,st,0);
+    if(r.s){const a=Math.floor(gDur(m.min,r.s)/(wk?7:1)),b=Math.floor(gDur(m.min,r.e)/(wk?7:1));
+      for(let k=a;k<=b&&k<cols;k++)c+=`<c r="${colName(FC+k)}${R}" s="${XF0+r._f}"/>`}
+    rows+=`<row r="${R}">${c}</row>`});
+  let colsX='<col min="1" max="1" width="30" customWidth="1"/><col min="2" max="2" width="30" customWidth="1"/><col min="3" max="4" width="11.5" customWidth="1"/><col min="5" max="5" width="8" customWidth="1"/><col min="6" max="6" width="12" customWidth="1"/>';
+  colsX+=`<col min="${FC}" max="${FC+cols-1}" width="3" customWidth="1"/>`;
+  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane xSplit="6" ySplit="3" topLeftCell="G4" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${colsX}</cols><sheetData>${rows}</sheetData></worksheet>`;
+  const files=[
+    {n:'[Content_Types].xml',d:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'},
+    {n:'_rels/.rels',d:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
+    {n:'xl/workbook.xml',d:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Gantt" sheetId="1" r:id="rId1"/></sheets></workbook>'},
+    {n:'xl/_rels/workbook.xml.rels',d:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'},
+    {n:'xl/styles.xml',d:styles},{n:'xl/worksheets/sheet1.xml',d:sheet}];
+  const bytes=zipStore(files);
+  return raw?bytes:new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function renderGanttCanvas(mk){
+  mk=mk||((w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c});
+  const m=ganttModel(),cb=BS.boards.find(b=>b.id===BS.cur),pxd=gscale==='d'?24:9,LBL=240,ROW=28,HM=20,HD=34,M=28,TOP=58,n=m.n;
+  const W=M*2+LBL+n*pxd,H=M+TOP+HM+HD+m.rows.length*ROW+M;let S=2;while(S>.5&&W*H*S*S>16e6)S-=.25;
+  const cv=mk(Math.round(W*S),Math.round(H*S)),c=cv.getContext('2d'),F='"Roboto Condensed","Arial Narrow",Arial,sans-serif';
+  c.scale(S,S);c.fillStyle='#fff';c.fillRect(0,0,W,H);c.textBaseline='alphabetic';
+  c.fillStyle='#1e1e22';c.font='800 20px '+F;c.fillText('GANTT · '+String(cb.name).toUpperCase(),M,M+16);
+  c.fillStyle='rgba(30,30,34,.55)';c.font='12px '+F;c.fillText(fdn(Date.now()),M,M+34);
+  const X0=M+LBL,Y0=M+TOP,cut=(t,w)=>{if(c.measureText(t).width<=w)return t;while(t.length>1&&c.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
+  const w0=fromYmd(m.min).getDay();
+  for(let k=0;k<n;k++){const dw=(w0+k)%7;if(dw===0||dw===6){c.fillStyle='rgba(128,128,140,.12)';c.fillRect(X0+k*pxd,Y0+HM+HD,pxd,m.rows.length*ROW)}}
+  c.fillStyle='#ededed';c.fillRect(M,Y0,LBL+n*pxd,HM+HD);
+  c.strokeStyle='#cfcfd4';c.lineWidth=1;
+  let cur='',st=0;const mon=(k)=>{const d=fromYmd(addDays(m.min,k));return MON[d.getMonth()].slice(0,3)+' '+String(d.getFullYear()).slice(2)};
+  const seg=(a,b,t)=>{c.strokeStyle='#cfcfd4';c.beginPath();c.moveTo(X0+a*pxd,Y0);c.lineTo(X0+a*pxd,Y0+HM+HD+m.rows.length*ROW);c.stroke();c.fillStyle='#1e1e22';c.font='700 11px '+F;if((b-a)*pxd>46)c.fillText(t,X0+a*pxd+4,Y0+14)};
+  for(let k=0;k<=n;k++){const t=k<n?mon(k):'';if(t!==cur){if(k>0)seg(st,k,cur);cur=t;st=k}}
+  c.font='10px '+F;
+  if(gscale==='d'){for(let k=0;k<n;k++){const d=fromYmd(addDays(m.min,k));c.fillStyle='#1e1e22';c.textAlign='center';c.fillText(String(d.getDate()),X0+k*pxd+pxd/2,Y0+HM+14);c.fillStyle='#777';c.font='9px '+F;c.fillText('DLMMGVS'[d.getDay()],X0+k*pxd+pxd/2,Y0+HM+27);c.font='10px '+F}c.textAlign='left'}
+  else{let k=0;while(k<n){const d=fromYmd(addDays(m.min,k)),len=Math.min(n-k,((8-d.getDay())%7)||7);if(len>=4){c.fillStyle='#1e1e22';c.fillText(dmS(addDays(m.min,k)),X0+k*pxd+3,Y0+HM+20)}c.strokeStyle='#e0e0e4';c.beginPath();c.moveTo(X0+k*pxd,Y0+HM);c.lineTo(X0+k*pxd,Y0+HM+HD);c.stroke();k+=len}}
+  m.rows.forEach((r,i)=>{const y=Y0+HM+HD+i*ROW;c.strokeStyle='#e4e4e8';c.beginPath();c.moveTo(M,y+ROW);c.lineTo(M+LBL+n*pxd,y+ROW);c.stroke();
+    c.fillStyle=r.c;c.strokeStyle=shade(r.c);
+    if(r.t==='p'){c.beginPath();c.arc(M+10,y+ROW/2,4.5,0,7);c.fill();c.fillStyle='#1e1e22';c.font='700 13px '+F;c.fillText(cut(r.a,LBL-30),M+22,y+ROW/2+4.5)}
+    else{c.fillStyle='#1e1e22';c.globalAlpha=r.done?.5:1;c.font='12px '+F;c.fillText(cut(r.b,LBL-34),M+30,y+ROW/2+4);c.globalAlpha=1}
+    if(r.s){const x=X0+gDur(m.min,r.s)*pxd,w=(gDur(r.s,r.e)+1)*pxd,sum=r.t==='p'&&r.sum,by=sum?y+10:y+6,bh=sum?8:16;
+      c.globalAlpha=r.done?.45:1;c.fillStyle=r.c;c.strokeStyle=shade(r.c);c.lineWidth=1;c.beginPath();if(c.roundRect)c.roundRect(x,by,w,bh,sum?2:4);else c.rect(x,by,w,bh);c.fill();c.stroke();
+      if(!sum&&w>74){c.fillStyle='#1b1b1b';c.font='10px '+F;c.fillText(dmS(r.s)+'–'+dmS(r.e),x+4,by+12)}c.globalAlpha=1}});
+  const ti=gDur(m.min,today());c.strokeStyle='rgba(192,57,43,.8)';c.lineWidth=2;c.beginPath();c.moveTo(X0+ti*pxd+pxd/2,Y0+HM);c.lineTo(X0+ti*pxd+pxd/2,Y0+HM+HD+m.rows.length*ROW);c.stroke();
+  c.strokeStyle='#cfcfd4';c.lineWidth=1;c.strokeRect(M,Y0,LBL+n*pxd,HM+HD+m.rows.length*ROW);
+  cv.cssW=W;cv.cssH=H;return cv}
+let gxfmt='pdf';
+function syncGx(){document.querySelectorAll('#gxm [data-gx]').forEach(b=>b.classList.toggle('on',b.dataset.gx===gxfmt))}
 function pickHtml(){const used=new Set(BD.gantt.map(g=>g.ref).filter(Boolean));
   const row=(v,txt,c,cls)=>`<label class="gpk ${cls}" style="--c:${c}"><input type="checkbox" value="${v}"${used.has(v)?' checked disabled':''}><i></i><span>${esc(txt)}</span></label>`;
   let h='';
@@ -789,7 +891,7 @@ $('#delb').onclick=()=>{if(!editing||!confirm('Eliminare?'))return;
   if(mode==='idea'){unlink(['i:'+editing.id]);BD.ideas=BD.ideas.filter(x=>x!==editing);closeM();saveB()}else{tasks=tasks.filter(x=>x!==editing);closeM();save()}};
 $('#mx').onclick=closeM;$('#addb').onclick=add;
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeM();$('#xmodal').hidden=true;closeG()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeM();$('#xmodal').hidden=true;$('#gxm').hidden=true;closeG()}});
 document.addEventListener('change',e=>{if(e.target.id==='bsel'){const nb=BS.boards.find(x=>x.id===e.target.value);if(nb)setBoard(nb)}});
 document.addEventListener('input',e=>{if(e.target.id==='nq'){nq=e.target.value;const p=e.target.selectionStart;render();const el=$('#nq');if(el){el.focus();try{el.setSelectionRange(p,p)}catch(x){}}}});
 $('#in').addEventListener('keydown',e=>{if(e.key==='Enter')add()});
@@ -832,6 +934,7 @@ document.addEventListener('click',e=>{
     if(confirm('Eliminare la lavagna “'+cb.name+'” con '+cb.d.projects.length+' gruppi e '+cb.d.ideas.length+' idee? Non si può annullare.')){
       BS.boards=BS.boards.filter(x=>x!==cb);if(!BS.boards.length)BS.boards.push({id:nid(),name:'Lavagna',d:emptyBD()});setBoard(BS.boards[0])}return}
   if(a0==='bexp'){if(!BD.projects.length){alert('La lavagna è vuota: non c’è niente da esportare.');return}openX();return}
+  if(a0==='gexp'){if(!BD.gantt.length){alert('La Gantt è vuota: non c’è niente da esportare.');return}gxfmt='pdf';syncGx();$('#gxm').hidden=false;return}
   if(a0==='gadd'){openG({mode:'pick'});return}
   if(a0==='gsc'){gscale=b.dataset.v;render();return}
   if(a0==='gedit'){openG({mode:'edit',gid:b.dataset.g,sid:b.dataset.s||null});return}
@@ -962,6 +1065,16 @@ let fkey='courier';try{const v=localStorage.getItem('ray_font');if(v&&FONTS[v])f
 $('#fsel').innerHTML=Object.keys(FONTS).map(k=>'<option value="'+k+'"'+(k===fkey?' selected':'')+'>'+FONTS[k].n+'</option>').join('');
 $('#fsel').addEventListener('change',e=>{fkey=e.target.value;try{localStorage.setItem('ray_font',fkey)}catch(x){}applyFont(fkey)});
 applyFont(fkey);
+$('#gxx').onclick=()=>{$('#gxm').hidden=true};
+$('#gxm').addEventListener('click',e=>{if(e.target.id==='gxm')$('#gxm').hidden=true;const b=e.target.closest('[data-gx]');if(b){gxfmt=b.dataset.gx;syncGx();$('#gxn').textContent=gxfmt==='pdf'?'Il PDF è un’immagine del grafico, con il colore dei gruppi.':'Excel: tabella con date, durata, stato e una griglia colorata per giorno (o per settimana se il periodo è lungo).'}});
+$('#gxgo').onclick=async()=>{const btn=$('#gxgo');btn.disabled=true;btn.textContent='Preparo il file…';
+  try{const bn=BS.boards.find(b=>b.id===BS.cur).name,base=(bn.replace(/[^\w\-]+/g,'_')||'lavagna')+'-gantt';
+    if(gxfmt==='xlsx')dlBlob(makeXlsx(),base+'.xlsx');
+    else{try{await document.fonts.ready}catch(e){}const cv=renderGanttCanvas();const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));if(!blob)throw new Error('immagine troppo grande per questo dispositivo');
+      const jpg=new Uint8Array(await blob.arrayBuffer());dlBlob(makePdf(jpg,cv.width,cv.height,Math.round(cv.cssW*.75),Math.round(cv.cssH*.75)),base+'.pdf')}
+    $('#gxm').hidden=true}
+  catch(e){alert('Esportazione non riuscita: '+e.message)}
+  finally{btn.disabled=false;btn.textContent='Scarica'}};
 $('#gx').onclick=closeG;
 $('#gmodal').addEventListener('click',e=>{if(e.target.id==='gmodal')closeG()});
 $('#gsave').onclick=()=>{if(!gm)return;
