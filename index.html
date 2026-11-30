@@ -303,6 +303,14 @@ body.gtfull main{max-width:none}
  body.bdfull .tabs{margin:0 0 6px}
  body.bdfull .bs{height:calc(100vh - 175px);min-height:170px}
 }
+.fsb{display:inline-block}
+body.bfs{overflow:hidden}
+body.bfs main{max-width:none;padding:0}
+body.bfs .hd,body.bfs .tabs,body.bfs #filters,body.bfs #now,body.bfs .foot,body.bfs main>.note,body.bfs .wkb,body.bfs .wkn{display:none}
+body.bfs .wk:not(.wkb){position:fixed;top:0;left:0;right:0;height:44px;margin:0;padding:6px env(safe-area-inset-right) 6px env(safe-area-inset-left);background:var(--bg);z-index:40;overflow-x:auto;flex-wrap:nowrap;align-items:center;white-space:nowrap}
+body.bfs .bw{position:fixed;top:44px;left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);z-index:30;margin:0;border-width:0;border-radius:0;display:flex;flex-direction:column}
+body.bfs .bs{flex:1;height:auto;min-height:0}
+body.bfs .tray{display:none}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#f3f3f2"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Timeline">
 </head>
@@ -436,11 +444,12 @@ function autoPlace(){const NC=Math.max(4,Math.min(8,Math.floor((innerWidth-60)/2
 function ul(color,id){const a=hh(id)%5-2;return `<svg class="ul" viewBox="0 0 200 10" preserveAspectRatio="none"><path d="M2 ${6+a} C 40 ${2+a}, 70 ${9-a}, 110 ${5+a} S 170 ${3-a}, 198 ${6+a}" stroke="${color}"/></svg>`}
 let bz=1,blk=false;try{const z=parseFloat(localStorage.getItem('ray_bz'));if(z>=.4&&z<=2.5)bz=z;blk=localStorage.getItem('ray_blk')==='1'}catch(e){}
 function boardTop(){
-  if(!BD.projects.length)return '';
-  return `<div class="wk"><button data-act="linkmode" class="${linkMode?'on':''}">🔗 Collega</button><button data-act="zout" title="Riduci">−</button><button data-act="zreset" title="Torna al 100%">${Math.round(bz*100)}%</button><button data-act="zin" title="Ingrandisci">＋</button><button data-act="blk" class="${blk?'on':''}" title="${blk?'Sblocca la lavagna':'Blocca la lavagna: niente spostamenti per sbaglio'}">${blk?'🔒 Locked':'🔓 Lock'}</button>${linkMode?`<span class="note">${linkSrc?'Ora tocca l’elemento di arrivo':'Tocca l’elemento di partenza'}</span>`:''}</div>`}
+  const fsb=`<button data-act="fs" class="fsb" title="${bfs?'Esci dallo schermo intero':'Lavagna a schermo intero'}">${bfs?'✕ Esci':'⛶'}</button>`;
+  if(!BD.projects.length)return bfs?`<div class="wk">${fsb}</div>`:'';
+  return `<div class="wk"><button data-act="linkmode" class="${linkMode?'on':''}">🔗 Collega</button><button data-act="zout" title="Riduci">−</button><button data-act="zreset" title="Torna al 100%">${Math.round(bz*100)}%</button><button data-act="zin" title="Ingrandisci">＋</button><button data-act="blk" class="${blk?'on':''}" title="${blk?'Sblocca la lavagna':'Blocca la lavagna: niente spostamenti per sbaglio'}">${blk?'🔒 Locked':'🔓 Lock'}</button>${fsb}${linkMode?`<span class="note">${linkSrc?'Ora tocca l’elemento di arrivo':'Tocca l’elemento di partenza'}</span>`:''}</div>`}
 function boardBottom(){
   const sel=`<select id="bsel" aria-label="Lavagna">${BS.boards.map(b=>`<option value="${b.id}"${b.id===BS.cur?' selected':''}>${esc(b.name)}</option>`).join('')}</select>`;
-  return `<div class="wk wkb">${sel}<button data-act="bnew" title="Nuova lavagna">＋ Nuova</button><button data-act="bren" title="Rinomina lavagna">✎</button><button data-act="bdel" title="Elimina lavagna">🗑</button><button data-act="bexp" title="Scarica come PDF o JPG">⬇ Esporta</button><button data-act="fs" class="fsb" title="Schermo intero">⛶</button></div>${BD.projects.length?'<div class="note wkn">Trascina titoli, sottoprogetti e pallini ○ per spostarli · tocca una freccia per eliminarla</div>':''}`}
+  return `<div class="wk wkb">${sel}<button data-act="bnew" title="Nuova lavagna">＋ Nuova</button><button data-act="bren" title="Rinomina lavagna">✎</button><button data-act="bdel" title="Elimina lavagna">🗑</button><button data-act="bexp" title="Scarica come PDF o JPG">⬇ Esporta</button></div>${BD.projects.length?'<div class="note wkn">Trascina titoli, sottoprogetti e pallini ○ per spostarli · tocca una freccia per eliminarla</div>':''}`}
 function ideaLi(i){return `<li class="wi${i.done?' dn2':''}" style="margin-left:${hh(i.id)%6}px;transform:rotate(${rot(i.id,.9).toFixed(2)}deg)"><span class="ck" data-act="idone" data-id="${i.id}">${i.done?'✓':'○'}</span><span class="tx${linkSrc==='i:'+i.id?' sel':''}" data-node="i:${i.id}" data-act="iedit" data-id="${i.id}">${esc(i.text)}${i.due?` <small>· ${fmtDate(i.due)}</small>`:''}</span></li>`}
 function boardView(){
   if(!BD.projects.length)return boardTop()+'<div class="bw"><div class="bs"><div class="bde">La lavagna è vuota.<br>Tocca + e scegli “Idea” per iniziare il primo progetto.</div></div><div class="tray"></div></div>'+boardBottom();
@@ -499,6 +508,12 @@ function layoutBoard(){const cv=$('.cv'),bs=$('.bs');if(!cv||!bs)return;let mx=0
   const wr=cv.parentElement;wr.style.width=(w*bz)+'px';wr.style.height=(h*bz)+'px';
   const svg=$('#ar');svg.setAttribute('width',w);svg.setAttribute('height',h)}
 function afterBoard(){layoutBoard();drawArrows();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawArrows)}
+let bfs=false;
+function setBfs(v){bfs=v;document.body.classList.toggle('bfs',v);
+  try{if(v){const el=document.documentElement;if(!document.fullscreenElement&&el.requestFullscreen)el.requestFullscreen().catch(()=>{})}
+    else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
+  render()}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&bfs)setBfs(false)});
 function applyZoom(z,fx,fy){z=Math.max(.4,Math.min(2.5,Math.round(z*100)/100));const bs=$('.bs');
   if(!bs){bz=z;return}
   const r=bs.getBoundingClientRect();if(fx==null){fx=r.left+r.width/2;fy=r.top+r.height/2}
@@ -891,7 +906,7 @@ $('#delb').onclick=()=>{if(!editing||!confirm('Eliminare?'))return;
   if(mode==='idea'){unlink(['i:'+editing.id]);BD.ideas=BD.ideas.filter(x=>x!==editing);closeM();saveB()}else{tasks=tasks.filter(x=>x!==editing);closeM();save()}};
 $('#mx').onclick=closeM;$('#addb').onclick=add;
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeM();$('#xmodal').hidden=true;$('#gxm').hidden=true;closeG()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(bfs)setBfs(false);closeM();$('#xmodal').hidden=true;$('#gxm').hidden=true;closeG()}});
 document.addEventListener('change',e=>{if(e.target.id==='bsel'){const nb=BS.boards.find(x=>x.id===e.target.value);if(nb)setBoard(nb)}});
 document.addEventListener('input',e=>{if(e.target.id==='nq'){nq=e.target.value;const p=e.target.selectionStart;render();const el=$('#nq');if(el){el.focus();try{el.setSelectionRange(p,p)}catch(x){}}}});
 $('#in').addEventListener('keydown',e=>{if(e.key==='Enter')add()});
@@ -943,7 +958,7 @@ document.addEventListener('click',e=>{
   if(a0==='zout'){applyZoom(bz/1.2);return}
   if(a0==='zreset'){applyZoom(1);return}
   if(a0==='blk'){blk=!blk;try{localStorage.setItem('ray_blk',blk?'1':'0')}catch(x){}render();return}
-  if(a0==='fs'){if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen();return}
+  if(a0==='fs'){setBfs(!bfs);return}
   if(a0==='linkmode'){linkMode=!linkMode;linkSrc=null;render();return}
   if(a0==='pcol'){pcol=pcol===id0?null:id0;render();return}
   if(a0==='sadd'){const n=prompt('Nome del sottoprogetto');if(n&&n.trim()){BD.subs.unshift({id:nid(),pid:id0,name:n.trim()});saveB()}return}
