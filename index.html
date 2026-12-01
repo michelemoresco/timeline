@@ -311,6 +311,9 @@ body.bfs .wk:not(.wkb){position:fixed;top:0;left:0;right:0;height:44px;margin:0;
 body.bfs .bw{position:fixed;top:44px;left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);z-index:30;margin:0;border-width:0;border-radius:0;display:flex;flex-direction:column}
 body.bfs .bs{flex:1;height:auto;min-height:0}
 body.bfs .tray{display:none}
+.wi .ck{position:relative;min-width:12px}
+.wi .ck::before{content:"";position:absolute;inset:-6px -8px -6px -10px}
+.wi{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#f3f3f2"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Timeline">
 </head>
@@ -539,13 +542,25 @@ document.addEventListener('pointerup',endDrag);document.addEventListener('pointe
 let rdrag=null,rsup=false;
 const dzAt=(x,y)=>[...document.querySelectorAll('.dz')].find(z=>{const b=z.getBoundingClientRect();return x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom});
 const clearDz=()=>document.querySelectorAll('.dzt').forEach(z=>z.classList.remove('dzt'));
-document.addEventListener('pointerdown',e=>{const c=e.target.closest('.ck');if(!c||linkMode||blk||drag)return;const li=c.closest('.wi');
-  rdrag={id:c.dataset.id,li,sx:e.clientX,sy:e.clientY,px:e.clientX,py:e.clientY,moved:false,rot:li.style.transform,raf:0};try{c.setPointerCapture(e.pointerId)}catch(x){}});
-document.addEventListener('pointermove',e=>{if(!rdrag)return;const dx=e.clientX-rdrag.sx,dy=e.clientY-rdrag.sy;if(!rdrag.moved&&Math.hypot(dx,dy)<6)return;
-  if(!rdrag.moved){rdrag.moved=true;rdrag.li.classList.add('rg')}
-  rdrag.px=e.clientX;rdrag.py=e.clientY;rdrag.li.style.transform='translate('+dx/bz+'px,'+dy/bz+'px) '+rdrag.rot;
-  clearDz();const t=dzAt(e.clientX,e.clientY);if(t)t.classList.add('dzt');
-  if(!rdrag.raf)rdrag.raf=requestAnimationFrame(()=>{if(rdrag){rdrag.raf=0;drawArrows()}})});
+function startR(li,x,y){const ck=li.querySelector('.ck');if(!ck)return;rdrag={id:ck.dataset.id,li,sx:x,sy:y,px:x,py:y,moved:false,rot:li.style.transform,raf:0}}
+function moveR(x,y){if(!rdrag)return;const dx=x-rdrag.sx,dy=y-rdrag.sy;if(!rdrag.moved&&Math.hypot(dx,dy)<6)return;
+  if(!rdrag.moved){rdrag.moved=true;rdrag.li.classList.add('rg');const wp=rdrag.li.closest('.wp');if(wp)wp.classList.add('dg')}
+  rdrag.px=x;rdrag.py=y;rdrag.li.style.transform='translate('+dx/bz+'px,'+dy/bz+'px) '+rdrag.rot;
+  clearDz();const t=dzAt(x,y);if(t)t.classList.add('dzt');
+  if(!rdrag.raf)rdrag.raf=requestAnimationFrame(()=>{if(rdrag){rdrag.raf=0;drawArrows()}})}
+document.addEventListener('pointerdown',e=>{const c=e.target.closest('.ck');if(!c||linkMode||blk||drag)return;startR(c.closest('.wi'),e.clientX,e.clientY);try{c.setPointerCapture(e.pointerId)}catch(x){}});
+document.addEventListener('pointermove',e=>{if(rdrag)moveR(e.clientX,e.clientY)});
+/* tocco lungo su una riga: la "afferri" e la sposti (sul telefono, senza dover centrare il pallino) */
+let lp=null;
+document.addEventListener('touchstart',e=>{if(e.touches.length!==1||linkMode||blk||drag||rdrag)return;
+  const li=e.target.closest&&e.target.closest('.wi');if(!li||e.target.closest('.ck'))return;const t=e.touches[0];
+  lp={x:t.clientX,y:t.clientY,on:false,timer:setTimeout(()=>{if(!lp)return;lp.on=true;startR(li,lp.x,lp.y);li.classList.add('rg');try{navigator.vibrate&&navigator.vibrate(15)}catch(x){}},350)}},{passive:true});
+document.addEventListener('touchmove',e=>{if(!lp)return;const t=e.touches[0];
+  if(!lp.on){if(Math.hypot(t.clientX-lp.x,t.clientY-lp.y)>8){clearTimeout(lp.timer);lp=null}return}
+  e.preventDefault();moveR(t.clientX,t.clientY)},{passive:false});
+const lpEnd=()=>{if(!lp)return;clearTimeout(lp.timer);const on=lp.on;lp=null;if(on){rsup=true;setTimeout(()=>{rsup=false},500);endR()}};
+document.addEventListener('touchend',lpEnd);document.addEventListener('touchcancel',lpEnd);
+document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.wi'))e.preventDefault()});
 const endR=()=>{if(!rdrag)return;const r=rdrag;rdrag=null;clearDz();if(!r.moved)return;
   rsup=true;setTimeout(()=>{rsup=false},60);
   const idea=BD.ideas.find(x=>x.id===r.id);if(!idea){render();return}
@@ -939,7 +954,7 @@ document.addEventListener('click',e=>{
   const a0=b.dataset.act,id0=b.dataset.id;if(a0==='idone'||a0==='iedit'){const h=findIdea(id0);if(h&&h.board.d!==BD)setBoard(h.board,true)}
   const ib=BD.ideas.find(x=>x.id===id0),pb=BD.projects.find(x=>x.id===id0);
   if(a0==='idone'){if(rsup)return;if(ib){ib.done=b.tagName==='INPUT'?b.checked:!ib.done;saveB()}return}
-  if(a0==='iedit'){if(ib)openM(ib);return}
+  if(a0==='iedit'){if(rsup)return;if(ib)openM(ib);return}
   if(a0==='nedit'){const n=NOTES.find(x=>x.id===id0);if(n)openM(n);return}
   if(a0==='n2t'||a0==='n2i'){const n=NOTES.find(x=>x.id===id0);if(n)convertNote(n,a0==='n2t'?'todo':'idea');return}
   if(a0==='m2t'||a0==='m2i'){if(editing&&editing.note){const n=editing,txt=$('#nt').value.trim();if(txt){n.text=txt;n.updated=Date.now();try{localStorage.setItem(NK,JSON.stringify(NOTES))}catch(x){}}convertNote(n,a0==='m2t'?'todo':'idea')}return}
