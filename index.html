@@ -336,6 +336,10 @@ body.bfs .tray{display:none}
 #bbsave{width:100%;padding:16px;font-size:18px;border-radius:14px}
 #bbdel{color:var(--red);border-color:var(--red);padding:12px}
 @media (max-width:520px){.tabs button{font-size:12px;padding:10px 3px}}
+.tabs{overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1 1 auto;min-width:0}
+@media (max-width:520px){.tabs{gap:4px}.tabs button{font-size:12px;padding:10px 6px}}
+@media (max-width:380px){.tabs button{font-size:11px;padding:10px 4px}}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#f3f3f2"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Timeline">
 </head>
