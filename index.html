@@ -321,9 +321,9 @@ body.bfs .tray{display:none}
 .gbar .hl,.gbar .hr{position:absolute;top:0;bottom:0;width:min(12px,33%);cursor:ew-resize}
 .gbar .hl{left:0}.gbar .hr{right:0}
 .gbar.sum{cursor:grab}
-.bbi{position:absolute;width:max-content;max-width:560px;color:var(--ch);font-family:"RayHand","Courier Prime",monospace;line-height:1.35;padding:4px 8px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;filter:url(#chalk2);text-shadow:0 0 1px color-mix(in srgb,var(--ch) 45%,transparent);z-index:1}
+.bbi{position:absolute;width:max-content;max-width:560px;color:var(--ch);font-family:"RayHand","Courier Prime",monospace;line-height:1.35;padding:4px 8px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;filter:url(#chalk);text-shadow:0 0 1px color-mix(in srgb,var(--ch) 45%,transparent);z-index:1}
 .bbi.dg{filter:none;z-index:5}.bbi.sel{outline:1px dashed #fff;outline-offset:3px}
-.bbi .katex{font-size:1.12em}.bbi .katex-display{margin:.25em 0}
+.bbi .katex{font-size:1.12em;-webkit-text-stroke:.35px currentColor}.bbi .katex-display{margin:.25em 0}
 .bbi .bbraw{font-family:"Courier New",monospace;opacity:.8}
 .bw.lk .bbi{cursor:default;touch-action:auto}
 .bbhint{position:absolute;left:16px;top:16px}
@@ -340,6 +340,9 @@ body.bfs .tray{display:none}
 .tabs button{flex:1 1 auto;min-width:0}
 @media (max-width:520px){.tabs{gap:4px}.tabs button{font-size:12px;padding:10px 6px}}
 @media (max-width:380px){.tabs button{font-size:11px;padding:10px 4px}}
+.rz{position:absolute;top:0;bottom:0;right:-16px;width:22px;cursor:ew-resize;touch-action:none;z-index:4}
+.wp.rs,.bbi.rs{outline:1px dashed rgba(255,255,255,.35);outline-offset:4px}
+.bw.lk .rz{display:none}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#f3f3f2"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Timeline">
 </head>
@@ -499,7 +502,7 @@ function boardView(){
       root=mine.filter(i=>!(i.sid&&ids.has(i.sid))),
       sw=pcol===p.id?`<div class="sw">${CHALK.map(c=>`<i style="--c:${c}" data-pc="${c}" data-pid="${p.id}" class="${c===p.color?'on':''}"></i>`).join('')}<label class="cust" title="Colore personalizzato"><input type="color" data-cc="p:${p.id}" value="${/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#f4d35e'}"><b>＋</b></label></div>`:'';
     const sbs=subs.map(sb=>`<div class="sb dz" data-pid="${p.id}" data-sid="${sb.id}"><div class="sn"><span data-node="s:${sb.id}" class="${linkSrc==='s:'+sb.id?'sel':''}">${esc(sb.name)}</span></div>${ul(p.color,sb.id).replace('class="ul"','class="ul sm"')}<ul class="wl">${mine.filter(i=>i.sid===sb.id).map(ideaLi).join('')}</ul><div class="sa"><button data-act="siadd" data-id="${sb.id}">+ add</button><button data-act="sren" data-id="${sb.id}" title="Rinomina">✎</button><button data-act="sdel" data-id="${sb.id}" title="Elimina">✕</button></div></div>`).join('');
-    return `<div class="wp" data-pid="${p.id}" style="--ch:${p.color};left:${p.x}px;top:${p.y}px;transform:rotate(${rot(p.id,1.4).toFixed(2)}deg)"><div class="wt"><span class="dh${linkSrc==='p:'+p.id?' sel':''}" data-node="p:${p.id}">${esc(p.name)}</span></div>${ul(p.color,p.id)}${sw}${sbs}<div class="rb dz" data-pid="${p.id}" data-sid=""><ul class="wl">${root.map(ideaLi).join('')}</ul></div><div class="wa"><button data-act="padd" data-id="${p.id}">+ add</button><button data-act="sadd" data-id="${p.id}">+ sub</button><button data-act="pcol" data-id="${p.id}" title="Colore">🎨</button><button data-act="pren" data-id="${p.id}" title="Rinomina">✎</button><button data-act="pdel" data-id="${p.id}" title="Elimina">✕</button></div></div>`}).join('');
+    return `<div class="wp" data-pid="${p.id}" style="--ch:${p.color};left:${p.x}px;top:${p.y}px;transform:rotate(${rot(p.id,1.4).toFixed(2)}deg)${p.w?';width:'+p.w+'px':''}"><div class="wt"><span class="dh${linkSrc==='p:'+p.id?' sel':''}" data-node="p:${p.id}">${esc(p.name)}</span></div>${ul(p.color,p.id)}${sw}${sbs}<div class="rb dz" data-pid="${p.id}" data-sid=""><ul class="wl">${root.map(ideaLi).join('')}</ul></div><div class="wa"><button data-act="padd" data-id="${p.id}">+ add</button><button data-act="sadd" data-id="${p.id}">+ sub</button><button data-act="pcol" data-id="${p.id}" title="Colore">🎨</button><button data-act="pren" data-id="${p.id}" title="Rinomina">✎</button><button data-act="pdel" data-id="${p.id}" title="Elimina">✕</button></div><i class="rz" data-rz="p:${p.id}"></i></div>`}).join('');
   return boardTop()+`<div class="bw${blk?' lk':''}"><div class="bs"><div class="cvw"><div class="cv" style="transform:scale(${bz})"><svg class="ar" id="ar"></svg>${ps}</div></div></div><div class="tray"><i style="left:18px;width:26px;transform:rotate(-4deg)"></i><i style="left:52px;width:18px;background:#f4d35e;transform:rotate(3deg)"></i><b></b></div></div>`+boardBottom();
 }
 function trect(el){try{const r=document.createRange();r.selectNodeContents(el);const b=r.getBoundingClientRect();if(b&&b.width)return b}catch(e){}return el.getBoundingClientRect()}
@@ -852,6 +855,42 @@ const endGd=()=>{
     saveB()}};
 document.addEventListener('pointerup',endGd);document.addEventListener('pointercancel',endGd);
 function closeG(){$('#gmodal').hidden=true;gm=null}
+async function fontFaceCss(){try{const f=FONTS[fkey]||FONTS.courier,buf=new Uint8Array(await (await fetch(f.f)).arrayBuffer());let bin='';for(let i=0;i<buf.length;i+=8192)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+8192));
+  return '@font-face{font-family:"RayHand";src:url(data:font/woff2;base64,'+btoa(bin)+') format("woff2");size-adjust:'+f.k+'%;ascent-override:90%;descent-override:30%;line-gap-override:0%}'}catch(e){return ''}}
+async function bbExportPrep(bg){
+  const cb=BBS.boards.find(b=>b.id===BBS.cur),cv=$('.cv');if(!cv||!BB.items.length)throw new Error('lavagna vuota');
+  try{if(BB.items.some(it=>it.math||/[$\\]/.test(it.text||'')))await loadKatex()}catch(e){}
+  try{await document.fonts.ready}catch(e){}
+  const dark=bg==='black',INK=dark?'#f4f3ee':'#1e1e22',BGC=dark?'#101110':'#ffffff';
+  const col=c=>{if(dark)return c;if(!/^#[0-9a-f]{6}$/i.test(c))return INK;const v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));return Math.max(...v)-Math.min(...v)<40?INK:shade(c)};
+  const cr=cv.getBoundingClientRect(),rects={},obs=[];let minX=1e9,minY=1e9,maxX=0,maxY=0;
+  cv.querySelectorAll('.bbi').forEach(el=>{const b=el.getBoundingClientRect(),r={x:(b.left-cr.left)/bz,y:(b.top-cr.top)/bz,w:b.width/bz,h:b.height/bz};rects['b:'+el.dataset.id]=r;obs.push({k:'b:'+el.dataset.id,r});
+    minX=Math.min(minX,r.x);minY=Math.min(minY,r.y);maxX=Math.max(maxX,r.x+r.w);maxY=Math.max(maxY,r.y+r.h)});
+  const arrows=[];BB.links.forEach(l=>{const ra=rects[l.a],rb=rects[l.b];if(!ra||!rb)return;const R=route(ra,rb,false,false,obs.filter(o=>o.k!==l.a&&o.k!==l.b).map(o=>o.r));if(!R)return;
+    const src=BB.items.find(i=>'b:'+i.id===l.a);arrows.push({R,c:col((src&&src.color)||'#f1f1ea')});
+    for(let t=0;t<=1;t+=.1){const q=bez(R.p0,R.c1,R.c2,R.p1,t);minX=Math.min(minX,q.x);minY=Math.min(minY,q.y);maxX=Math.max(maxX,q.x);maxY=Math.max(maxY,q.y)}});
+  const M=44,HEAD=54,W=Math.ceil(maxX-minX+2*M),H=Math.ceil(maxY-minY+2*M+HEAD);let S=2;while(S>.5&&W*H*S*S>16e6)S-=.25;
+  const wrap=document.createElement('div');wrap.setAttribute('style','position:relative;width:'+W+'px;height:'+H+'px;background:'+BGC+';overflow:hidden');
+  const head=document.createElement('div');head.className='bbh';head.setAttribute('style','left:'+M+'px;top:'+(M-26)+'px;color:'+INK);head.innerHTML='<b>'+esc(String(cb.name).toUpperCase())+'</b><small>'+esc(fdn(Date.now()))+'</small>';wrap.appendChild(head);
+  BB.items.forEach(it=>{const r=rects['b:'+it.id];if(!r)return;const d=document.createElement('div');d.className='bbi';
+    d.setAttribute('style','left:'+(r.x-minX+M)+'px;top:'+(r.y-minY+M+HEAD)+'px;font-size:'+(it.size||22)+'px;color:'+col(it.color||'#f1f1ea')+';'+(it.w?'width:'+it.w+'px;max-width:none;':''));d.innerHTML=bbHtml(it);wrap.appendChild(d)});
+  const css='.bbi{position:absolute;width:max-content;max-width:560px;font-family:"RayHand","Courier Prime",monospace;line-height:1.35;padding:4px 8px;margin:0}.bbi .katex{font-size:1.12em;-webkit-text-stroke:.2px currentColor}.bbi .katex-display{margin:.25em 0}.bbh{position:absolute;font-family:Arial,sans-serif}.bbh b{display:block;font-size:20px;letter-spacing:2px}.bbh small{font-size:12px;opacity:.6}.bbraw{font-family:monospace}';
+  const katexCss=(window.katex&&$('#katexcss'))?$('#katexcss').textContent:'';
+  const xml=new XMLSerializer().serializeToString(wrap),fcss=await fontFaceCss();
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+Math.round(W*S)+'" height="'+Math.round(H*S)+'" viewBox="0 0 '+W+' '+H+'"><foreignObject x="0" y="0" width="'+W+'" height="'+H+'"><style xmlns="http://www.w3.org/1999/xhtml"><![CDATA['+katexCss+fcss+css+']]></style>'+xml+'</foreignObject></svg>';
+  return{svg,W,H,S,M,HEAD,minX,minY,arrows,BGC}}
+async function exportBB(fmt,bg){
+  const P=await bbExportPrep(bg),cb=BBS.boards.find(b=>b.id===BBS.cur);
+  const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('il browser non riesce a disegnare le formule'));img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(P.svg)});
+  const out=document.createElement('canvas');out.width=Math.round(P.W*P.S);out.height=Math.round(P.H*P.S);const c=out.getContext('2d');
+  const paint=()=>{c.setTransform(1,0,0,1,0,0);c.fillStyle=P.BGC;c.fillRect(0,0,out.width,out.height);c.drawImage(img,0,0,out.width,out.height)};
+  paint();await new Promise(r=>setTimeout(r,80));paint();   // seconda passata: i caratteri incorporati sono pronti
+  c.scale(P.S,P.S);c.translate(P.M-P.minX,P.M+P.HEAD-P.minY);c.lineCap='round';c.lineJoin='round';
+  P.arrows.forEach(a=>{const {p0,p1,c1,c2}=a.R;c.strokeStyle=a.c;c.lineWidth=2;c.beginPath();c.moveTo(p0.x,p0.y);c.bezierCurveTo(c1.x,c1.y,c2.x,c2.y,p1.x,p1.y);c.stroke();
+    const tx=p1.x-c2.x,ty=p1.y-c2.y,tl=Math.hypot(tx,ty)||1,ux=tx/tl,uy=ty/tl;[.5,-.5].forEach(an=>{const ca=Math.cos(an),sa=Math.sin(an);c.beginPath();c.moveTo(p1.x,p1.y);c.lineTo(p1.x-(ux*ca-uy*sa)*11,p1.y-(ux*sa+uy*ca)*11);c.stroke()})});
+  const blob=await new Promise(r=>out.toBlob(r,'image/jpeg',.92));if(!blob)throw new Error('immagine troppo grande o non esportabile da questo browser');
+  const base=(cb.name.replace(/[^\w\-]+/g,'_')||'blackboard')+'-'+(bg==='black'?'nero':'bianco');
+  if(fmt==='jpg')dlBlob(blob,base+'.jpg');else{const jpg=new Uint8Array(await blob.arrayBuffer());dlBlob(makePdf(jpg,out.width,out.height,Math.round(P.W*.75),Math.round(P.H*.75)),base+'.pdf')}}
 let kxP=null;
 function loadKatex(){if(window.katex)return Promise.resolve();if(kxP)return kxP;
   kxP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='katex-bundle.js?v=1';sc.onload=res;sc.onerror=()=>{kxP=null;rej(new Error('katex'))};document.head.appendChild(sc)});return kxP}
@@ -862,10 +901,10 @@ function bbHtml(it){const t=it.text||'';if(it.math)return bbKx(t,true);
   while((m=re.exec(t))){out+=escBr(t.slice(last,m.index));const tex=m[1]!=null?m[1]:m[2]!=null?m[2]:m[3]!=null?m[3]:m[4];out+=bbKx(tex,m[1]!=null||m[2]!=null);last=m.index+m[0].length}
   return out+escBr(t.slice(last))}
 function bbView(){
-  const items=BB.items.map(it=>`<div class="bbi${linkSrc==='b:'+it.id?' sel':''}" data-id="${it.id}" data-node="b:${it.id}" data-act="bbedit" style="left:${it.x}px;top:${it.y}px;--ch:${it.color||'#f1f1ea'};font-size:${it.size||22}px">${bbHtml(it)}</div>`).join('');
+  const items=BB.items.map(it=>`<div class="bbi${linkSrc==='b:'+it.id?' sel':''}" data-id="${it.id}" data-node="b:${it.id}" data-act="bbedit" style="left:${it.x}px;top:${it.y}px;--ch:${it.color||'#f1f1ea'};font-size:${it.size||22}px${it.w?`;width:${it.w}px;max-width:none`:''}">${bbHtml(it)}<i class="rz" data-rz="b:${it.id}"></i></div>`).join('');
   if(!window.katex&&BB.items.some(it=>it.math||/[$\\]/.test(it.text||'')))loadKatex().then(()=>{if(tab==='bb')render()}).catch(()=>{});
   const hint=BB.items.length?'':'<div class="bde bbhint">Lavagna vuota.<br>Tocca + per scrivere qualcosa: testo o formule LaTeX.</div>';
-  return boardTop()+`<div class="bw${blk?' lk':''}"><div class="bs"><div class="cvw"><div class="cv" style="transform:scale(${bz})"><svg class="ar" id="ar"></svg>${items}${hint}</div></div></div><div class="tray"><i style="left:18px;width:26px;transform:rotate(-4deg)"></i><i style="left:52px;width:18px;background:#f4d35e;transform:rotate(3deg)"></i><b></b></div></div><div class="wk wkb"><button data-act="bbnew">＋ Nuova scritta</button><button data-act="bbclear">🗑 Svuota la lavagna</button></div><div class="note wkn">Trascina le scritte per spostarle · tocca per modificarle · formule tra $…$ in LaTeX</div>`}
+  return boardTop()+`<div class="bw${blk?' lk':''}"><div class="bs"><div class="cvw"><div class="cv" style="transform:scale(${bz})"><svg class="ar" id="ar"></svg>${items}${hint}</div></div></div><div class="tray"><i style="left:18px;width:26px;transform:rotate(-4deg)"></i><i style="left:52px;width:18px;background:#f4d35e;transform:rotate(3deg)"></i><b></b></div></div><div class="wk wkb"><select id="bbsel" aria-label="Blackboard">${BBS.boards.map(b=>`<option value="${b.id}"${b.id===BBS.cur?' selected':''}>${esc(b.name)}</option>`).join('')}</select><button data-act="bbnewb" title="Nuova blackboard">＋ Nuova</button><button data-act="bbren" title="Rinomina">✎</button><button data-act="bbdelb" title="Elimina questa blackboard">🗑</button><button data-act="bbexp" title="Scarica in PDF o JPG">⬇ Esporta</button></div><div class="wk wkb"><button data-act="bbnew">＋ Nuova scritta</button><button data-act="bbclear">🗑 Svuota</button></div><div class="note wkn">Trascina le scritte per spostarle · tocca per modificarle · formule tra $…$ in LaTeX</div>`}
 function drawBBArrows(){
   const cv=$('.cv'),svg=$('#ar');if(!cv||!svg)return;const cr=cv.getBoundingClientRect(),obs=[];
   cv.querySelectorAll('.bbi').forEach(el=>{const b=el.getBoundingClientRect();obs.push({k:'b:'+el.dataset.id,r:{x:(b.left-cr.left)/bz,y:(b.top-cr.top)/bz,w:b.width/bz,h:b.height/bz}})});
@@ -983,8 +1022,14 @@ const NK='ray_notes_v1';let NOTES=[];try{const a=JSON.parse(localStorage.getItem
 function saveN(){try{localStorage.setItem(NK,JSON.stringify(NOTES))}catch(e){}render()}
 let nq='',convFrom=null;
 const BBK='ray_bb_v1',fixBB=b=>({items:Array.isArray(b&&b.items)?b.items:[],links:Array.isArray(b&&b.links)?b.links:[]});
-let BB=fixBB(null);try{BB=fixBB(JSON.parse(localStorage.getItem(BBK)||'null'))}catch(e){}
-function saveBB(){try{localStorage.setItem(BBK,JSON.stringify(BB))}catch(e){}render()}
+const BBSK='ray_bbs_v1';let BBS=null;try{BBS=JSON.parse(localStorage.getItem(BBSK)||'null')}catch(e){}
+if(!BBS||!Array.isArray(BBS.boards)||!BBS.boards.length){let old=null;try{old=JSON.parse(localStorage.getItem(BBK)||'null')}catch(e){}BBS={cur:'k1',boards:[{id:'k1',name:'Blackboard',d:fixBB(old)}]}}
+BBS.boards.forEach(b=>{b.d=fixBB(b.d);if(!b.name)b.name='Blackboard'});
+if(!BBS.boards.some(b=>b.id===BBS.cur))BBS.cur=BBS.boards[0].id;
+let BB=BBS.boards.find(b=>b.id===BBS.cur).d;
+function persistBB(){try{localStorage.setItem(BBSK,JSON.stringify(BBS))}catch(e){}}
+function saveBB(){persistBB();render()}
+function setBB(b){BBS.cur=b.id;BB=b.d;linkMode=false;linkSrc=null;persistBB();render()}
 const lsz=(k,d)=>{try{const v=parseFloat(localStorage.getItem(k));return v>=.4&&v<=2.5?v:d}catch(e){return d}};
 const ZS={bd:null,bb:{z:lsz('ray_bz_bb',1),b:(()=>{try{return localStorage.getItem('ray_blk_bb')==='1'}catch(e){return false}})()}};
 ZS.bd={z:bz,b:blk};
@@ -1051,7 +1096,8 @@ $('#delb').onclick=()=>{if(!editing||!confirm('Eliminare?'))return;
 $('#mx').onclick=closeM;$('#addb').onclick=add;
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(bfs)setBfs(false);closeBB();closeM();$('#xmodal').hidden=true;$('#gxm').hidden=true;closeG()}});
-document.addEventListener('change',e=>{const el=e.target,cc=el.dataset&&el.dataset.cc;if(cc){const v=el.value;
+document.addEventListener('change',e=>{if(e.target.id==='bbsel'){const nb=BBS.boards.find(x=>x.id===e.target.value);if(nb)setBB(nb);return}
+  const el=e.target,cc=el.dataset&&el.dataset.cc;if(cc){const v=el.value;
   if(cc==='new'){ncol=v;renderSw()}
   else if(cc==='g'){if(gm){gm.color=v;renderGsw()}}
   else if(cc==='b'){if(bm){bm.color=v;renderBBsw()}}
@@ -1087,6 +1133,7 @@ document.addEventListener('click',e=>{
   if(linkMode&&nd){const k=nd.dataset.node;if(!linkSrc){linkSrc=k;render();return}if(linkSrc===k){linkSrc=null;render();return}
     const LK=tab==='bb'?BB.links:BD.links;if(!LK.some(l=>(l.a===linkSrc&&l.b===k)||(l.a===k&&l.b===linkSrc)))LK.push({id:nid(),a:linkSrc,b:k});linkMode=false;linkSrc=null;if(tab==='bb')saveBB();else saveB();return}
   const lk=e.target.closest('[data-link]');if(lk){if(confirm('Eliminare questa freccia?')){if(tab==='bb'){BB.links=BB.links.filter(l=>l.id!==lk.dataset.link);saveBB()}else{BD.links=BD.links.filter(l=>l.id!==lk.dataset.link);saveB()}}return}
+  if((e.target.closest&&e.target.closest('.rz'))||rzsup)return;
   const b=e.target.closest('[data-act]');if(!b)return;
   const a0=b.dataset.act,id0=b.dataset.id;if(a0==='idone'||a0==='iedit'){const h=findIdea(id0);if(h&&h.board.d!==BD)setBoard(h.board,true)}
   const ib=BD.ideas.find(x=>x.id===id0),pb=BD.projects.find(x=>x.id===id0);
@@ -1103,7 +1150,12 @@ document.addEventListener('click',e=>{
   if(a0==='bexp'){if(!BD.projects.length){alert('La lavagna è vuota: non c’è niente da esportare.');return}openX();return}
   if(a0==='bbedit'){if(bbsup)return;const it=BB.items.find(x=>x.id===id0);if(it)openBB(it);return}
   if(a0==='bbnew'){openBB();return}
-  if(a0==='bbclear'){if(BB.items.length&&confirm('Cancellare tutte le '+BB.items.length+' scritte della Blackboard? Non si può annullare.')){BB={items:[],links:[]};saveBB()}return}
+  if(a0==='bbnewb'){const n=prompt('Nome della nuova blackboard','Blackboard '+(BBS.boards.length+1));if(n&&n.trim()){const nb={id:nid(),name:n.trim(),d:fixBB(null)};BBS.boards.push(nb);setBB(nb)}return}
+  if(a0==='bbren'){const cb=BBS.boards.find(x=>x.id===BBS.cur),n=prompt('Rinomina la blackboard',cb.name);if(n&&n.trim()){cb.name=n.trim();persistBB();render()}return}
+  if(a0==='bbdelb'){const cb=BBS.boards.find(x=>x.id===BBS.cur);
+    if(confirm('Eliminare la blackboard “'+cb.name+'” con '+cb.d.items.length+' scritte? Non si può annullare.')){BBS.boards=BBS.boards.filter(x=>x!==cb);if(!BBS.boards.length)BBS.boards.push({id:nid(),name:'Blackboard',d:fixBB(null)});setBB(BBS.boards[0])}return}
+  if(a0==='bbexp'){if(!BB.items.length){alert('La blackboard è vuota: non c’è niente da esportare.');return}openX();return}
+  if(a0==='bbclear'){if(BB.items.length&&confirm('Cancellare tutte le '+BB.items.length+' scritte della Blackboard? Non si può annullare.')){BB.items=[];BB.links=[];saveBB()}return}
   if(a0==='gexp'){if(!BD.gantt.length){alert('La Gantt è vuota: non c’è niente da esportare.');return}gxfmt='pdf';syncGx();$('#gxm').hidden=false;return}
   if(a0==='gadd'){openG({mode:'pick'});return}
   if(a0==='gsc'){gscale=b.dataset.v;render();return}
@@ -1154,22 +1206,22 @@ function renderBoardCanvas(d,bg,name,mk){
   const T=[],U=[],K=[],nodes={},obs=[],node=(k,r)=>{nodes[k]=r;obs.push({k,r})};
   let minX=1e9,minY=1e9,maxX=0,maxY=0;
   d.projects.forEach(p=>{
-    const px=p.x||0,py=p.y||0,pc=col(p.color);let y=py;
-    const tf='800 19px '+TF,tls='2.2px',tl=wrap(String(p.name).toUpperCase(),tf,COLW,tls),LH=26;let tw=0;
+    const px=p.x||0,py=p.y||0,pc=col(p.color),CW=p.w||COLW;let y=py;
+    const tf='800 19px '+TF,tls='2.2px',tl=wrap(String(p.name).toUpperCase(),tf,CW,tls),LH=26;let tw=0;
     tl.forEach((l,k)=>{tw=Math.max(tw,mw(l,tf,tls));T.push({t:l,x:px,y:y+k*LH+19,f:tf,ls:tls,c:pc})});
-    node('p:'+p.id,{x:px,y,w:tw,h:tl.length*LH});y+=tl.length*LH+2;U.push({x:px,y:y+3,w:COLW,c:pc,lw:2,s:p.id});y+=12;
+    node('p:'+p.id,{x:px,y,w:tw,h:tl.length*LH});y+=tl.length*LH+2;U.push({x:px,y:y+3,w:CW,c:pc,lw:2,s:p.id});y+=12;
     const subs=d.subs.filter(s=>s.pid===p.id),ids=new Set(subs.map(s=>s.id)),mine=d.ideas.filter(i=>i.pid===p.id);
     const items=(list,ind)=>list.forEach(i=>{
-      const f='13px '+HF,lh=18,tx=px+ind+18,txt=i.text+(i.due?' · '+fmtDate(i.due)+(i.time?' '+i.time:''):''),lines=wrap(txt,f,COLW-ind-18,'0px');let iw=0;
+      const f='13px '+HF,lh=18,tx=px+ind+18,txt=i.text+(i.due?' · '+fmtDate(i.due)+(i.time?' '+i.time:''):''),lines=wrap(txt,f,CW-ind-18,'0px');let iw=0;
       lines.forEach((l,k)=>{iw=Math.max(iw,mw(l,f,'0px'));T.push({t:l,x:tx,y:y+k*lh+13,f,ls:'0px',c:INK,a:i.done?.45:1,strike:!!i.done})});
       K.push({x:px+ind+5,y:y+9,done:!!i.done,c:INK});node('i:'+i.id,{x:px+ind,y,w:18+iw,h:lines.length*lh});y+=lines.length*lh+9});
-    subs.forEach(sb=>{y+=8;const sf='700 13px '+TF,sls='1.3px',sl=wrap(String(sb.name).toUpperCase(),sf,COLW-8,sls),SLH=18;let sw=0;
+    subs.forEach(sb=>{y+=8;const sf='700 13px '+TF,sls='1.3px',sl=wrap(String(sb.name).toUpperCase(),sf,CW-8,sls),SLH=18;let sw=0;
       sl.forEach((l,k)=>{sw=Math.max(sw,mw(l,sf,sls));T.push({t:l,x:px+8,y:y+k*SLH+14,f:sf,ls:sls,c:pc})});
-      node('s:'+sb.id,{x:px+8,y,w:sw,h:sl.length*SLH});y+=sl.length*SLH+1;U.push({x:px+8,y:y+3,w:COLW-8,c:pc,lw:1.5,s:sb.id});y+=12;
+      node('s:'+sb.id,{x:px+8,y,w:sw,h:sl.length*SLH});y+=sl.length*SLH+1;U.push({x:px+8,y:y+3,w:CW-8,c:pc,lw:1.5,s:sb.id});y+=12;
       items(mine.filter(i=>i.sid===sb.id),12)});
     if(subs.length)y+=6;
     items(mine.filter(i=>!(i.sid&&ids.has(i.sid))),0);
-    minX=Math.min(minX,px);minY=Math.min(minY,py);maxX=Math.max(maxX,px+COLW);maxY=Math.max(maxY,y)});
+    minX=Math.min(minX,px);minY=Math.min(minY,py);maxX=Math.max(maxX,px+CW);maxY=Math.max(maxY,y)});
   if(!d.projects.length)return null;
   U.forEach(u=>obs.push({k:'',r:{x:u.x,y:u.y-4,w:u.w,h:8}}));
   const A=[],projCol=k=>{const id=k.slice(2),pid=k[0]==='p'?id:k[0]==='s'?(d.subs.find(x=>x.id===id)||{}).pid:(d.ideas.find(x=>x.id===id)||{}).pid,p=d.projects.find(x=>x.id===pid);return p?col(p.color):INK};
@@ -1211,6 +1263,7 @@ $('#xx').onclick=()=>{$('#xmodal').hidden=true};
 $('#xmodal').addEventListener('click',e=>{if(e.target.id==='xmodal')$('#xmodal').hidden=true;const xs=e.target.closest('[data-x]');if(xs){const p=xs.dataset.x.split(':');if(p[0]==='f')xfmt=p[1];else xbg=p[1];syncX()}});
 $('#xgo').onclick=async()=>{const btn=$('#xgo');btn.disabled=true;btn.textContent='Preparo il file…';
   try{try{await document.fonts.load('13px RayHand');await document.fonts.ready}catch(e){}
+    if(tab==='bb'){await exportBB(xfmt,xbg);$('#xmodal').hidden=true;return}
     const bn=BS.boards.find(b=>b.id===BS.cur).name,cv=renderBoardCanvas(BD,xbg,bn);if(!cv)throw new Error('lavagna vuota');
     const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));if(!blob)throw new Error('immagine troppo grande per questo dispositivo');
     const base=(bn.replace(/[^\w\-]+/g,'_')||'lavagna')+'-'+(xbg==='black'?'nero':'bianco');
@@ -1267,6 +1320,16 @@ $('#gsave').onclick=()=>{if(!gm)return;
 $('#gdel').onclick=()=>{if(!gm)return;const g=BD.gantt.find(x=>x.id===gm.gid);if(!g)return;
   if(gm.isSub){const sb=g.subs.find(x=>x.id===gm.sid);if(sb&&confirm('Eliminare il sottoelemento “'+sb.name+'”?')){g.subs=g.subs.filter(x=>x!==sb);closeG();saveB()}}
   else if(confirm('Eliminare “'+gInfo(g).name+'” dalla Gantt, con i suoi sottoelementi? (Sulla lavagna non cambia nulla.)')){BD.gantt=BD.gantt.filter(x=>x!==g);closeG();saveB()}};
+let rzd=null,rzsup=false;
+document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('.rz');if(!h||linkMode||blk)return;
+  const el=h.parentElement,w0=el.getBoundingClientRect().width/bz;rzd={k:h.dataset.rz,el,w0,sx:e.clientX,w:w0,moved:false,raf:0};el.classList.add('rs');try{h.setPointerCapture(e.pointerId)}catch(x){}});
+document.addEventListener('pointermove',e=>{if(!rzd)return;const dx=(e.clientX-rzd.sx)/bz;if(!rzd.moved&&Math.abs(dx)<3)return;rzd.moved=true;
+  rzd.w=Math.round(Math.max(100,Math.min(900,rzd.w0+dx)));rzd.el.style.width=rzd.w+'px';rzd.el.style.maxWidth='none';
+  if(!rzd.raf)rzd.raf=requestAnimationFrame(()=>{if(rzd){rzd.raf=0;drawArrows()}})});
+const endRz=()=>{if(!rzd)return;const r=rzd;rzd=null;r.el.classList.remove('rs');if(!r.moved)return;rzsup=true;setTimeout(()=>{rzsup=false},200);
+  if(r.k[0]==='p'){const p=BD.projects.find(x=>x.id===r.k.slice(2));if(p){p.w=r.w;saveB()}}
+  else{const it=BB.items.find(x=>x.id===r.k.slice(2));if(it){it.w=r.w;saveBB()}}};
+document.addEventListener('pointerup',endRz);document.addEventListener('pointercancel',endRz);
 $('#bbx').onclick=closeBB;
 $('#bmodal').addEventListener('click',e=>{if(e.target.id==='bmodal')closeBB()});
 $('#bbt').addEventListener('input',bbPreview);
@@ -1279,7 +1342,7 @@ $('#bbsave').onclick=()=>{if(!bm)return;const t=$('#bbt').value.replace(/\s+$/,'
   closeBB();saveBB()};
 $('#bbdel').onclick=()=>{if(!bm||!bm.id||!confirm('Eliminare questa scritta?'))return;const id=bm.id;
   BB.items=BB.items.filter(x=>x.id!==id);BB.links=BB.links.filter(l=>l.a!=='b:'+id&&l.b!=='b:'+id);closeBB();saveBB()};
-document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('.bbi');if(!el||linkMode||blk||tab!=='bb')return;const it=BB.items.find(x=>x.id===el.dataset.id);if(!it)return;
+document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('.rz'))return;const el=e.target.closest&&e.target.closest('.bbi');if(!el||linkMode||blk||tab!=='bb')return;const it=BB.items.find(x=>x.id===el.dataset.id);if(!it)return;
   bbd={it,el,sx:e.clientX,sy:e.clientY,ox:it.x,oy:it.y,moved:false,raf:0};try{el.setPointerCapture(e.pointerId)}catch(x){}});
 document.addEventListener('pointermove',e=>{if(!bbd)return;const dx=e.clientX-bbd.sx,dy=e.clientY-bbd.sy;if(!bbd.moved&&Math.hypot(dx,dy)<5)return;
   if(!bbd.moved){bbd.moved=true;bbd.el.classList.add('dg')}
@@ -1287,13 +1350,14 @@ document.addEventListener('pointermove',e=>{if(!bbd)return;const dx=e.clientX-bb
   if(!bbd.raf)bbd.raf=requestAnimationFrame(()=>{if(bbd){bbd.raf=0;drawBBArrows()}})});
 const endBB=()=>{if(!bbd)return;const r=bbd;bbd=null;if(!r.moved)return;bbsup=true;setTimeout(()=>{bbsup=false},120);saveBB()};
 document.addEventListener('pointerup',endBB);document.addEventListener('pointercancel',endBB);
-$('#bk').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'timeline',v:1,exported:new Date().toISOString(),tasks,board:BD,boards:BS,bb:BB,notes:NOTES})],{type:'application/json'}));a.download='timeline-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();$('#sync').textContent='Backup scaricato'};
+$('#bk').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'timeline',v:1,exported:new Date().toISOString(),tasks,board:BD,boards:BS,bb:BB,bbs:BBS,notes:NOTES})],{type:'application/json'}));a.download='timeline-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();$('#sync').textContent='Backup scaricato'};
 $('#rs').onclick=()=>$('#rf').click();
 $('#rf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if((d.app!=='timeline'&&d.app!=='ray')||!Array.isArray(d.tasks))throw 0;const b=d.board||{};
   if(!confirm('Sostituire i dati attuali con il backup ('+d.tasks.length+' attività, '+(Array.isArray(b.ideas)?b.ideas.length:0)+' idee)?'))return;
   tasks=d.tasks;if(d.boards&&Array.isArray(d.boards.boards)&&d.boards.boards.length){BS=d.boards;BS.boards.forEach(x=>{x.d=fixBD(x.d);if(!x.name)x.name='Lavagna'})}else BS={cur:'b1',boards:[{id:'b1',name:'Lavagna',d:fixBD({projects:b.projects,ideas:b.ideas,links:b.links,subs:b.subs})}]};
   if(!BS.boards.some(x=>x.id===BS.cur))BS.cur=BS.boards[0].id;BD=BS.boards.find(x=>x.id===BS.cur).d;
-  NOTES=Array.isArray(d.notes)?d.notes:[];BB=fixBB(d.bb);try{persistBS();localStorage.setItem(NK,JSON.stringify(NOTES));localStorage.setItem(BBK,JSON.stringify(BB))}catch(x){}save();$('#sync').textContent='Backup ripristinato'}catch(x){alert('File non valido')}};r.readAsText(f);e.target.value=''};
+  NOTES=Array.isArray(d.notes)?d.notes:[];if(d.bbs&&Array.isArray(d.bbs.boards)&&d.bbs.boards.length){BBS=d.bbs;BBS.boards.forEach(x=>{x.d=fixBB(x.d);if(!x.name)x.name='Blackboard'})}else BBS={cur:'k1',boards:[{id:'k1',name:'Blackboard',d:fixBB(d.bb)}]};
+  if(!BBS.boards.some(x=>x.id===BBS.cur))BBS.cur=BBS.boards[0].id;BB=BBS.boards.find(x=>x.id===BBS.cur).d;try{persistBS();localStorage.setItem(NK,JSON.stringify(NOTES));localStorage.setItem(BBSK,JSON.stringify(BBS))}catch(x){}save();$('#sync').textContent='Backup ripristinato'}catch(x){alert('File non valido')}};r.readAsText(f);e.target.value=''};
 $('#ics').onclick=async()=>{
   const dl=window.claude?await claude.use('downloads').catch(()=>null):null;
   try{if(dl){await dl.save({filename:'timeline.ics',data:icsText()})}else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([icsText()],{type:'text/calendar'}));a.download='timeline.ics';document.body.appendChild(a);a.click();a.remove()}}
