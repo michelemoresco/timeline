@@ -348,6 +348,12 @@ body.bfs .tray{display:none}
 .tabs button{position:relative;z-index:1;background:transparent;border:none;border-radius:99px;transition:color .25s}
 .tabs button.on{background:transparent;color:var(--bg)}
 .tp{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:99px;background:var(--tx);z-index:0;pointer-events:none;opacity:0;transition:left .32s cubic-bezier(.4,.1,.2,1),width .32s cubic-bezier(.4,.1,.2,1),opacity .2s}
+/* filtri categoria: più piccoli della barra delle schede */
+.filters{gap:6px;margin-bottom:12px;padding:2px 2px 4px}
+.fl{font-size:12px;padding:4px 10px;line-height:1.25}
+.fl.dn{font-size:11px;padding:3px 9px}
+@media (max-width:520px){.fl{font-size:11px;padding:3px 8px}.fl.dn{font-size:10px;padding:2px 7px}}
+@media (max-width:380px){.fl{font-size:10px;padding:3px 7px}.fl.dn{font-size:9.5px}}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#f3f3f2"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Timeline">
 </head>
