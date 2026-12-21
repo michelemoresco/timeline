@@ -343,6 +343,11 @@ body.bfs .tray{display:none}
 .rz{position:absolute;top:0;bottom:0;right:-16px;width:22px;cursor:ew-resize;touch-action:none;z-index:4}
 .wp.rs,.bbi.rs{outline:1px dashed rgba(255,255,255,.35);outline-offset:4px}
 .bw.lk .rz{display:none}
+/* tab bar: pillola che scorre sotto la scheda attiva */
+.tabs{position:relative;gap:0;background:var(--card);border:1px solid var(--bd);border-radius:99px;padding:3px}
+.tabs button{position:relative;z-index:1;background:transparent;border:none;border-radius:99px;transition:color .25s}
+.tabs button.on{background:transparent;color:var(--bg)}
+.tp{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:99px;background:var(--tx);z-index:0;pointer-events:none;opacity:0;transition:left .32s cubic-bezier(.4,.1,.2,1),width .32s cubic-bezier(.4,.1,.2,1),opacity .2s}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#f3f3f2"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Timeline">
 </head>
@@ -350,7 +355,7 @@ body.bfs .tray{display:none}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="chalk" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.8" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 -2.4 1.85" result="sp"/><feComposite in="d" in2="sp" operator="in"/></filter><filter id="pencil" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="4" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="2" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 -3 2.2" result="m"/><feComposite in="d" in2="m" operator="in"/></filter><filter id="chalk2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.2" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
 <main>
 <div class="hd"><svg width="40" height="40" viewBox="0 0 32 32" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke-width="2.6"><path d="M4 7H11L21 21H28" stroke="#4f7be8"/><path d="M4 13H11L21 25H28" stroke="#34a36b"/><path d="M4 19H11L21 7H28" stroke="#e07a2f"/><path d="M4 25H11L21 13H28" stroke="#8c6fd0"/></g><g fill="#fff" stroke-width="1.5"><circle cx="4" cy="7" r="2" stroke="#4f7be8"/><circle cx="11" cy="7" r="2" stroke="#4f7be8"/><circle cx="21" cy="21" r="2" stroke="#4f7be8"/><circle cx="28" cy="21" r="2" stroke="#4f7be8"/><circle cx="4" cy="13" r="2" stroke="#34a36b"/><circle cx="11" cy="13" r="2" stroke="#34a36b"/><circle cx="21" cy="25" r="2" stroke="#34a36b"/><circle cx="28" cy="25" r="2" stroke="#34a36b"/><circle cx="4" cy="19" r="2" stroke="#e07a2f"/><circle cx="11" cy="19" r="2" stroke="#e07a2f"/><circle cx="21" cy="7" r="2" stroke="#e07a2f"/><circle cx="28" cy="7" r="2" stroke="#e07a2f"/><circle cx="4" cy="25" r="2" stroke="#8c6fd0"/><circle cx="11" cy="25" r="2" stroke="#8c6fd0"/><circle cx="21" cy="13" r="2" stroke="#8c6fd0"/><circle cx="28" cy="13" r="2" stroke="#8c6fd0"/></g></svg><div><h1>Timeline</h1><div class="hi" id="hello"></div></div></div>
-<div class="tabs"><button data-tab="list" class="on">List</button><button data-tab="nt">Notes</button><button data-tab="tl">Timeline</button><button data-tab="bd">Board</button><button data-tab="bb">Blackboard</button><button data-tab="gt">Gantt</button></div>
+<div class="tabs"><i class="tp"></i><button data-tab="list" class="on">List</button><button data-tab="nt">Notes</button><button data-tab="tl">Timeline</button><button data-tab="gt">Gantt</button><button data-tab="bd">Board</button><button data-tab="bb">Blackboard</button></div>
 <div class="filters" id="filters"></div>
 <div id="now"></div>
 <div id="view"></div>
@@ -933,6 +938,15 @@ function doneView(T){
   if(!dn.length)return '<div class="empty">Nessuna attività completata.</div>';
   return '<div class="note" style="margin-bottom:8px">Tocca la spunta per riaprire un’attività, o toccala per modificarla.</div>'+dn.map(item).join('')+'<button data-act="clear" style="margin-top:8px">Elimina tutte le completate</button>';
 }
+let pillInit=false;
+function movePill(first){const t=$('.tabs'),p=t&&t.querySelector('.tp');if(!t||!p)return;const b=t.querySelector('button.on');
+  if(!b||!b.offsetWidth){p.style.opacity='0';return}
+  if(first)p.style.transition='none';
+  p.style.opacity='1';p.style.left=b.offsetLeft+'px';p.style.width=b.offsetWidth+'px';
+  if(first){void p.offsetWidth;p.style.transition=''}
+  if(t.scrollWidth>t.clientWidth+2){try{t.scrollTo({left:b.offsetLeft-(t.clientWidth-b.offsetWidth)/2,behavior:first?'auto':'smooth'})}catch(e){}}}
+window.addEventListener('resize',()=>movePill(true));
+try{document.fonts.ready.then(()=>movePill(true))}catch(e){}
 function filters(){$('#filters').innerHTML=CK.map(c=>`<button class="fl c-${c}${hidden.has(c)?' off':''}" data-cat="${c}">${CATS[c]}</button>`).join('')+`<button class="fl c-idea${hidden.has('idea')?' off':''}" data-cat="idea">💡 Ideas</button><button class="fl dn${tab==='done'?' on':''}" data-tab="done">✓ Done</button>`}
 function timeline(open){
   const vc=[...CK,'idea'].filter(c=>!hidden.has(c)),dated=open.filter(t=>t.due),by={},gh={},ib={},IDs=hidden.has('idea')?[]:allIdeas().filter(i=>i.due&&!i.done);
@@ -976,6 +990,7 @@ function render(){
   if(tab==='bd'||tab==='bb'){afterBoard();const nb=$('.bs');if(nb&&ob0){nb.scrollLeft=sl;nb.scrollTop=st}}
   if(tab==='gt'){const nb=$('.gb');if(nb&&ob0){nb.scrollLeft=sl;nb.scrollTop=st}}$('#filters').hidden=tab==='bd'||tab==='bb'||tab==='nt'||tab==='gt';if(tab==='bd'||tab==='bb'||tab==='nt'||tab==='gt')$('#now').innerHTML='';
   document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  movePill(!pillInit);pillInit=true;
 }
 
 function gcalUrl(t){
