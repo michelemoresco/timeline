@@ -428,7 +428,8 @@ const CATS={lavoro:'🎓 University',famiglia:'👨‍👩‍👧 Family',scaden
 const ALIAS={lavoro:'lavoro',work:'lavoro',university:'lavoro',famiglia:'famiglia',family:'famiglia',scadenze:'scadenze',deadlines:'scadenze',deadline:'scadenze',altro:'altro',others:'altro',other:'altro'};
 const REM={scadenze:[7,1,0],lavoro:[1],famiglia:[1],altro:[1]};
 const RX_SC=/\b(tari|tasi|imu|tasse?|irpef|iva|bollo|f24|730|unico|isee|rca|assicurazione|canone|mav|pagopa|rinnovo|scadenza|inps|inail|multa|revisione|commercialista|acconto|saldo)\b/i;
-const RX_FA=/\b(figli[ae]|figlie|spesa|pediatra|scuola|dentista|cena|compleanno|nonn[oi]|saggio|festa|palestra|sport|catechismo|colloqui|genitori)\b/i;
+const RX_FA=/\b(figli[ae]|figlie|spesa|pediatra|scuola|dentista|cena|compleanno|nonn[oi]|saggio|festa|palestra|sport|catechismo|colloqui|genitori|Giulia|Lucia|Agnese|Cate|Luci|Agne|Giuli)\b/i;
+const RX_UN=/\b(lezion[ei]|esam[ei]|tesi|seminario|Master|paper|articolo|riunione|conference|orale|Euclid|ET|Virgo|WST|meeting|telecon|incontro|rispondere)\b/i;
 const PRE='(?:\\b(?:entro(?:\\s+il)?|per(?:\\s+il)?|il)\\s+)?';
 
 function nextYearless(d,m){let y=new Date().getFullYear();let s=y+'-'+pad(m)+'-'+pad(d);if(s<today())s=(y+1)+'-'+pad(m)+'-'+pad(d);return s}
@@ -457,7 +458,7 @@ function parse(raw){
   let title=t.replace(/\s+/g,' ').trim().replace(/[,\-–:;]+$/,'').trim();
   if(!title)title=raw.trim();
   title=title.charAt(0).toUpperCase()+title.slice(1);
-  if(!cat)cat=RX_SC.test(raw)?'scadenze':RX_FA.test(raw)?'famiglia':'altro';
+  if(!cat)cat=RX_SC.test(raw)?'scadenze':RX_FA.test(raw)?'famiglia':RX_UN.test(raw)?'lavoro':'altro';
   return{title,due,time,cat,rec,rem:due?REM[cat]:[]};
 }
 const fmtDate=s=>{const d=fromYmd(s);return WDS[d.getDay()]+' '+d.getDate()+' '+MON[d.getMonth()].slice(0,3)+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')};
