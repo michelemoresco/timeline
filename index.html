@@ -2040,11 +2040,12 @@ d.addEventListener('toggle',()=>{if(d.open)b.scrollIntoView({block:'nearest',beh
 </script>
 <style id="hb-css">
 .hd>div{min-width:0}
-#hb{margin-left:auto;align-self:center;flex:none;position:relative;width:22px;height:22px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:6px}
+.hd{position:relative}
+#hb{position:absolute;top:0;right:0;width:22px;height:22px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:6px}
 #hb::before{content:"";position:absolute;inset:-11px}
 body.ws #hbm,#hbm[hidden]{display:none}
 #hbm{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.3)}
-#hbm>div{position:absolute;top:calc(52px + env(safe-area-inset-top,0px));right:12px;width:min(300px,calc(100vw - 24px));max-height:75vh;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px 14px 14px;box-shadow:0 12px 36px rgba(0,0,0,.25)}
+#hbm>div{position:absolute;top:calc(46px + env(safe-area-inset-top,0px));right:12px;width:min(300px,calc(100vw - 24px));max-height:75vh;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px 14px 14px;box-shadow:0 12px 36px rgba(0,0,0,.25)}
 #hbm #set>summary{display:none}
 #hbm #setb button{width:100%;text-align:left}
 </style>
