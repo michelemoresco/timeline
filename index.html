@@ -1865,5 +1865,58 @@ render=function(){
 render();
 })();
 </script>
+<style id="sub-css">
+#subs{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+#subs .r2{display:flex;gap:8px;align-items:center}
+#subs input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--grn)}
+#subs .r2 input[type=text]{padding:8px 10px}#subs .r2.ok input[type=text]{text-decoration:line-through;color:var(--mut)}
+#subs>input{flex:none;width:100%}
+</style>
+<script id="sub-js">
+/* Checklist: task.sub = [{t:testo, d:fatto}] */
+(()=>{
+const box=document.createElement('div');box.id='subs';
+box.innerHTML='<div class="note" id="subh">Checklist</div><div id="subl" style="display:flex;flex-direction:column;gap:6px"></div><input type="text" id="subn" placeholder="Aggiungi un passo e premi Invio" autocomplete="off" aria-label="Nuovo passo">';
+$('#todoOnly').append(box);
+let list=[],id=null,n0=0;
+const find=()=>tasks.find(x=>x.id===id);
+function draw(){
+  const done=list.filter(x=>x.d).length;$('#subh').textContent='Checklist'+(list.length?' · '+done+' di '+list.length:'');
+  $('#subl').innerHTML=list.map((x,i)=>`<div class="r2${x.d?' ok':''}"><input type="checkbox" data-n="${i}" ${x.d?'checked':''} aria-label="Fatto"><input type="text" data-n="${i}" value="${esc(x.t)}" aria-label="Passo ${i+1}"><button type="button" data-rm="${i}" aria-label="Rimuovi">${ic('x',13)}</button></div>`).join('');
+}
+/* sulle attività esistenti salva subito */
+function commit(){const t=find();if(t){t.sub=list.map(x=>({...x}));save()}}
+function push(){const v=$('#subn').value.trim();if(!v)return false;list.push({t:v,d:false});$('#subn').value='';draw();return true}
+box.addEventListener('input',e=>e.stopPropagation());
+box.addEventListener('change',e=>{e.stopPropagation();const i=e.target.dataset.n;if(i==null)return;
+  if(e.target.type==='checkbox')list[i].d=e.target.checked;else list[i].t=e.target.value.trim();draw();commit()});
+box.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-rm]');if(b){list.splice(+b.dataset.rm,1);draw();commit()}});
+$('#subn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();if(push())commit()}});
+const open2=openM,close2=closeM;
+openM=function(t,o){open2(t,o);const isTask=t&&!t.note&&!t.pid;id=isTask?t.id:null;list=isTask?(t.sub||[]).map(x=>({...x})):[];n0=tasks.length;$('#subn').value='';draw()};
+closeM=function(){
+  /* passo scritto ma non confermato, e checklist di un'attività appena creata */
+  if(!$('#modal').hidden&&mode==='todo'){
+    if(id!==null){if(push())commit()}
+    else if(!editing&&tasks.length>n0){push();if(list.length)tasks[tasks.length-1].sub=list}
+  }
+  list=[];close2();
+};
+/* le attività ricorrenti ripartono con la checklist vuota */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act=done]');if(!b)return;
+  const t=tasks.find(x=>String(x.id)===b.dataset.id);if(t&&t.rec&&!t.done&&t.sub)t.sub=t.sub.map(x=>({t:x.t,d:false}));
+},true);
+const render2=render;
+render=function(){
+  render2();
+  document.querySelectorAll('[data-act=edit]').forEach(el=>{
+    const t=tasks.find(x=>String(x.id)===el.dataset.id),at=el.querySelector('.ti');
+    if(t&&t.sub&&t.sub.length&&at)at.insertAdjacentHTML('beforeend',`<span class="lc" title="Checklist">☑ ${t.sub.filter(x=>x.d).length}/${t.sub.length}</span>`);
+  });
+};
+render();
+})();
+</script>
 </body>
 </html>
