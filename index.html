@@ -445,7 +445,7 @@ body.ws #cm:not([hidden]){display:flex;flex-direction:column;position:fixed;z-in
 <div class="foot"><button id="ics"><span data-i="download"></span> Esporta .ics</button><button id="bk"><span data-i="download"></span> Backup</button><button id="rs"><span data-i="upload"></span> Ripristina</button><input type="file" id="rf" accept=".json,application/json" hidden><label class="note fsel">Carattere <select id="fsel"></select></label><span class="note" id="sync"></span></div>
 </main>
 <div id="dscrim"></div>
-<div id="dial"><button type="button" class="di" style="--k:2" data-dial="note"><span data-i="note"></span> Nota</button><button type="button" class="di" style="--k:1" data-dial="idea"><span data-i="bulb"></span> Idea</button><button type="button" class="di" style="--k:0" data-dial="todo"><span data-i="checksq"></span> To-do</button></div>
+<div id="dial"><button type="button" class="di" style="--k:2" data-dial="todo"><span data-i="checksq"></span> To-do</button><button type="button" class="di" style="--k:1" data-dial="idea"><span data-i="bulb"></span> Idea</button><button type="button" class="di" style="--k:0" data-dial="note"><span data-i="note"></span> Nota</button></div>
 <button id="fab" aria-label="Nuova attività" aria-expanded="false"><span data-i="plus" data-s="26"></span></button>
 <div id="modal" hidden><div class="sheet">
 <div class="sh"><b id="mt">Nuova attività</b><button class="ic" id="mx"><span data-i="x"></span></button></div>
@@ -1682,6 +1682,187 @@ document.addEventListener('touchend',()=>{
   swapSurface(k);tab=k;render();
 });
 document.addEventListener('touchcancel',cancel);
+})();
+</script>
+<style id="pro-css">
+body.ws.pnl:not(.narrow){padding-right:420px}
+body.ws.pnl #modal{background:none;pointer-events:none}
+body.ws.pnl #modal .sheet{pointer-events:auto;box-shadow:-6px 0 20px rgba(0,0,0,.1)}
+#pal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.3);padding:12vh 16px}
+#pal[hidden],#ud[hidden]{display:none}
+#pal>div{max-width:560px;margin:auto;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px;box-shadow:0 16px 48px rgba(0,0,0,.25)}
+#pal input{width:100%;font:inherit;padding:10px;border:0;border-bottom:1px solid var(--bd);background:none;color:var(--tx);outline:0}
+#pal ul{list-style:none;margin:6px 0 0;padding:0;max-height:50vh;overflow:auto}
+#pal li{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:7px;cursor:pointer;font-size:14px}
+#pal li span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#pal li small{color:var(--mut)}
+#pal li.on{background:color-mix(in srgb,var(--tx) 9%,transparent)}
+#ud{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:85;display:flex;gap:14px;align-items:center;white-space:nowrap;background:var(--tx);color:var(--bg);padding:8px 8px 8px 16px;border-radius:10px;font-size:14px}
+#ud button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline}
+#bfmt,.bsz{display:flex;gap:6px}#bfmt button{flex:1;min-height:40px}
+.bsz button{width:44px}.bsz input{width:80px;text-align:center;font:inherit;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
+</style>
+<script id="pro-js">
+(()=>{
+const el=(tag,id,html)=>{const e=document.createElement(tag);e.id=id;e.innerHTML=html;e.hidden=true;document.body.append(e);return e};
+const ws=()=>document.body.classList.contains('ws');
+
+/* 1. Pannello di dettaglio: resta aperto e salva da solo */
+let dirty=false,timer=0;
+function flush(){
+  clearTimeout(timer);
+  if(!dirty||!editing||$('#modal').hidden||!document.body.classList.contains('pnl'))return;
+  dirty=false;const id=editing.id;
+  if(mode==='note'){const n=NOTES.find(x=>x.id===id),v=$('#nt').value.trim();if(n&&v&&v!==n.text){n.text=v;n.updated=Date.now();editing=n;saveN()}return}
+  const v=$('#in').value.trim();if(!v)return;
+  let due=$('#fd').value||null;const rv=$('#fr').value;
+  if(mode==='idea'){const h=findIdea(id);if(!h||fgrp==='new'||fsub==='new')return;editing=Object.assign(h.idea,{text:v,due,time:due?($('#ft').value||null):null,pid:fgrp,sid:fsub||null});saveB();return}
+  const t=tasks.find(x=>x.id===id);if(!t)return;
+  if(rv&&!due)due=today();
+  editing=Object.assign(t,{title:v,due,time:due?($('#ft').value||null):null,cat:fcat,rec:rv?{u:rv[0],n:+rv.slice(1),d:+due.slice(8)}:null,rem:due?REM[fcat]:[]});save();
+}
+const open0=openM,close0=closeM;
+openM=function(t,o){flush();open0(t,o);dirty=false;const p=ws()&&!!t;document.body.classList.toggle('pnl',p);if(p)$('#addb').textContent='Salva e chiudi'};
+closeM=function(){flush();close0();document.body.classList.remove('pnl')};
+const touch=e=>{if(e.target.closest('#addb,#delb,#mx,#cvt'))return;dirty=true;clearTimeout(timer);timer=setTimeout(flush,700)};
+['input','change','click'].forEach(n=>$('#modal .sheet').addEventListener(n,n==='click'?e=>setTimeout(()=>{if(e.target.closest('button'))touch(e)}):touch));
+$('#mx').addEventListener('click',()=>{flush();document.body.classList.remove('pnl')},true);
+
+/* 4. Annulla */
+const snap=()=>JSON.stringify([tasks,NOTES,BS,BBS]);
+const ud=el('div','ud','<span></span><button>Annulla</button>');let undo=null,ut=0;
+function watch(label){
+  const before=snap(),ask=window.confirm;window.confirm=()=>true;
+  setTimeout(()=>{window.confirm=ask;const after=snap();if(after===before)return;
+    undo={before,after};$('#ud span').textContent=label;ud.hidden=false;clearTimeout(ut);ut=setTimeout(()=>{ud.hidden=true;undo=null},7000)});
+}
+function revert(){
+  if(!undo)return;const u=undo;undo=null;ud.hidden=true;
+  if(snap()!==u.after){alert('Non posso annullare: nel frattempo ci sono state altre modifiche.');return}
+  const[a,n,b,c]=JSON.parse(u.before);close0();document.body.classList.remove('pnl');
+  tasks=a;NOTES=n;BS=b;BD=BS.boards.find(x=>x.id===BS.cur).d;BBS=c;BB=BBS.boards.find(x=>x.id===BBS.cur).d;
+  persistBS();persistBB();try{localStorage.setItem(NK,JSON.stringify(NOTES))}catch(e){}save();
+}
+$('#ud button').onclick=revert;
+window.addEventListener('click',e=>{
+  if(e.target.closest('#delb,#bbdel,#gdel'))watch('Eliminato');
+  else if(e.target.closest('[data-act=done],[data-act=idone]'))watch('Stato aggiornato');
+},true);
+window.addEventListener('drop',()=>watch('Spostato'),true);
+
+/* 2. Palette comandi */
+const pal=el('div','pal','<div><input placeholder="Cerca ovunque o scrivi un comando…" aria-label="Cerca ovunque"><ul></ul></div>'),pi=pal.querySelector('input'),ul=pal.querySelector('ul');
+let res=[],sel=0;
+const go=k=>{if(tab!==k){swapSurface(k);tab=k;render()}};
+function all(){
+  const r=[['Nuova attività','Comando',()=>openM(null,{mode:'todo'})],['Nuova nota','Comando',()=>openM(null,{mode:'note'})],['Nuova idea','Comando',()=>openM(null,{mode:'idea'})]];
+  [['list','List'],['nt','Notes'],['tl','Timeline'],['gt','Gantt'],['bd','Board'],['bb','Blackboard']].forEach(([k,n])=>r.push(['Vai a '+n,'Vista',()=>go(k)]));
+  tasks.forEach(t=>r.push([t.title,t.done?'Completata':'Attività',()=>openM(t)]));
+  NOTES.forEach(n=>r.push([n.text,'Nota',()=>openM(n)]));
+  BS.boards.forEach(b=>b.d.ideas.forEach(i=>r.push([i.text,'Idea',()=>{if(b.d!==BD)setBoard(b,true);render();openM(i)}])));
+  BBS.boards.forEach(b=>b.d.items.forEach(i=>r.push([i.text,'Blackboard',()=>{go('bb');setBB(b);openBB(i)}])));
+  return r;
+}
+function draw(){ul.innerHTML=res.map((r,i)=>`<li data-i2="${i}" class="${i===sel?'on':''}"><span>${esc(r[0])}</span><small>${r[1]}</small></li>`).join('')||'<li>Nessun risultato</li>';const o=ul.querySelector('.on');if(o)o.scrollIntoView({block:'nearest'})}
+function find(){const q=pi.value.trim().toLowerCase();res=all().filter(r=>String(r[0]).toLowerCase().includes(q)).slice(0,40);sel=0;draw()}
+function run(i){const r=res[i];if(!r)return;pal.hidden=true;r[2]()}
+pi.oninput=find;
+pal.onclick=e=>{const li=e.target.closest('[data-i2]');if(li)run(+li.dataset.i2);else if(e.target===pal)pal.hidden=true};
+window.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+  if(mod&&k==='k'){e.preventDefault();e.stopPropagation();pal.hidden=!pal.hidden;if(!pal.hidden){pi.value='';find();pi.focus()}return}
+  if(!pal.hidden){e.stopPropagation();
+    if(k==='escape')pal.hidden=true;else if(k==='enter'){e.preventDefault();run(sel)}
+    else if(k==='arrowdown'||k==='arrowup'){e.preventDefault();sel=(sel+(k==='arrowdown'?1:res.length-1))%(res.length||1);draw()}return}
+  if(mod&&k==='z'&&undo&&!e.target.closest('input,textarea')){e.preventDefault();revert()}
+},true);
+
+/* Blackboard: formattazione del testo */
+const html0=bbHtml,MATH=/\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+?\$/g;
+bbHtml=function(it){
+  if(it.math)return html0(it);
+  const m=[],src=(it.text||'').replace(MATH,x=>'\u0001'+(m.push(x)-1)+'\u0001');
+  return src.split('\n').map(line=>{
+    const li=line.match(/^\s*(-|•|\d+\.)\s+(.*)$/);
+    let h=esc(li?li[2]:line).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/__(.+?)__/g,'<u>$1</u>').replace(/\*(?!\s)([^*]+?)\*/g,'<i>$1</i>');
+    h=h.replace(/\u0001(\d+)\u0001/g,(_,i)=>html0({text:m[+i]}));
+    if(li)return `<div style="padding-left:1.6em;text-indent:-1.6em"><span style="display:inline-block;width:1.6em;text-indent:0">${/\d/.test(li[1])?li[1]:'•'}</span>${h}</div>`;
+    return `<div>${h||'<br>'}</div>`;
+  }).join('');
+};
+const ta=$('#bbt');
+function wrap(a){const s=ta.selectionStart,z=ta.selectionEnd,v=ta.value.slice(s,z)||'testo';ta.setRangeText(a+v+a,s,z);ta.focus();ta.setSelectionRange(s+a.length,s+a.length+v.length);bbPreview()}
+function list(num){
+  const v=ta.value,s=v.lastIndexOf('\n',ta.selectionStart-1)+1;let z=v.indexOf('\n',ta.selectionEnd);if(z<0)z=v.length;
+  ta.setRangeText(v.slice(s,z).split('\n').map((l,i)=>(num?(i+1)+'. ':'- ')+l.replace(/^\s*(-|•|\d+\.)\s+/,'')).join('\n'),s,z,'end');ta.focus();bbPreview();
+}
+const F={b:()=>wrap('**'),i:()=>wrap('*'),u:()=>wrap('__'),ul:()=>list(false),ol:()=>list(true)};
+const bar=document.createElement('div');bar.id='bfmt';
+bar.innerHTML=[['b','<b>B</b>','Grassetto'],['i','<i>I</i>','Corsivo'],['u','<u>U</u>','Sottolineato'],['ul','• —','Elenco puntato'],['ol','1. —','Elenco numerato']].map(x=>`<button type="button" data-f="${x[0]}" title="${x[2]}" aria-label="${x[2]}">${x[1]}</button>`).join('');
+ta.before(bar);bar.onclick=e=>{const b=e.target.closest('[data-f]');if(b)F[b.dataset.f]()};
+ta.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if((e.ctrlKey||e.metaKey)&&'biu'.includes(k)&&k.length===1){e.preventDefault();F[k]()}});
+const old=$('#bbs'),box=document.createElement('span');box.className='bsz';
+box.innerHTML='<button type="button" data-d="-2" aria-label="Riduci">−</button><input id="bbs" type="number" min="8" max="200" value="22" inputmode="numeric"><button type="button" data-d="2" aria-label="Ingrandisci">+</button>';
+old.replaceWith(box);
+box.onclick=e=>{const b=e.target.closest('[data-d]');if(b){e.preventDefault();const i=$('#bbs');i.value=Math.max(8,Math.min(200,(+i.value||22)+ +b.dataset.d))}};
+if(tab==='bb')render();
+})();
+</script>
+<style id="lk-css">
+/* righe del quaderno: ogni blocco delle note è multiplo di 28px */
+.pg .nqb input{display:block}
+.pg .nqb{height:28px}
+.pg .ne .nt1,.pg .ne .nb{margin:0;padding:0;line-height:28px}
+.pg .ne .nd{font-family:"RayHand","Courier Prime",monospace}
+.pg .ne .na button{vertical-align:top;height:28px}
+.lc{font:12px/0 system-ui,sans-serif;color:var(--mut);margin-left:6px;white-space:nowrap;display:inline-block;text-decoration:none}
+#lks{display:flex;flex-direction:column;gap:6px}#lks[hidden]{display:none}
+#lks .r1{display:flex;gap:6px}#lks .r1 button:first-child{flex:1;min-width:0;text-align:left;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lks input{width:100%;flex:none}#lkr{display:flex;flex-direction:column;gap:6px;max-height:190px;overflow:auto}
+</style>
+<script id="lk-js">
+/* Collegamenti tra attività, note e idee (salvati in ogni elemento come links:[id]) */
+(()=>{
+const every=()=>[...tasks.map(o=>({o,k:'Attività',n:o.title,p:save})),...NOTES.map(o=>({o,k:'Nota',n:o.text.split('\n')[0],p:saveN})),...BS.boards.flatMap(b=>b.d.ideas).map(o=>({o,k:'Idea',n:o.text,p:saveB}))];
+const by=id=>every().find(x=>String(x.o.id)===String(id));
+const linked=o=>(o.links||[]).map(by).filter(Boolean);
+const box=document.createElement('div');box.id='lks';box.hidden=true;
+box.innerHTML='<div class="note">Collegamenti</div><div id="lkl"></div><input type="text" id="lkq" placeholder="Collega un’attività, nota o idea…" autocomplete="off" aria-label="Cerca cosa collegare"><div id="lkr"></div>';
+$('#addb').before(box);
+let cur=null,changed=false;
+const label=x=>x.k+' · '+esc(x.n);
+function draw(){
+  const me=by(cur);if(!me){box.hidden=true;return}
+  $('#lkl').innerHTML=linked(me.o).map(x=>`<div class="r1"><button type="button" data-lg="${x.o.id}">${label(x)}</button><button type="button" data-lx="${x.o.id}" aria-label="Scollega">${ic('x',13)}</button></div>`).join('');
+  const q=$('#lkq').value.trim().toLowerCase(),has=(me.o.links||[]).map(String);
+  $('#lkr').innerHTML=q?every().filter(x=>String(x.o.id)!==String(cur)&&!has.includes(String(x.o.id))&&x.n.toLowerCase().includes(q)).slice(0,8).map(x=>`<div class="r1"><button type="button" data-la="${x.o.id}">${label(x)}</button></div>`).join(''):'';
+}
+function set(id,on){
+  const a=by(cur),b=by(id);if(!a||!b)return;
+  const upd=(x,y)=>{const l=(x.o.links||[]).filter(v=>String(v)!==String(y.o.id));if(on)l.push(y.o.id);x.o.links=l;if(x.k==='Nota')x.o.updated=Date.now()};
+  upd(a,b);upd(b,a);new Set([a.p,b.p]).forEach(f=>f());$('#lkq').value='';draw();
+}
+$('#lkq').addEventListener('input',e=>{e.stopPropagation();draw()});
+$('#modal .sheet').addEventListener('input',e=>{if(e.target.id!=='lkq')changed=true});
+box.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.la)set(b.dataset.la,true);else if(b.dataset.lx)set(b.dataset.lx,false);
+  else if(b.dataset.lg){const x=by(b.dataset.lg);if(!x)return;
+    if(changed&&!document.body.classList.contains('pnl')&&!confirm('Aprire il collegamento senza salvare le modifiche?'))return;
+    if(x.k==='Idea'){const h=findIdea(x.o.id);if(h&&h.board.d!==BD){setBoard(h.board,true);render()}}
+    openM(x.o)}
+});
+const open1=openM;
+openM=function(t,o){open1(t,o);changed=false;cur=t?t.id:null;box.hidden=!t;$('#lkq').value='';if(t)draw()};
+/* indicatore nelle liste */
+const render1=render;
+render=function(){
+  render1();
+  document.querySelectorAll('[data-act=edit],[data-act=iedit],[data-act=nedit]').forEach(el=>{
+    const x=by(el.dataset.id),n=x?linked(x.o).length:0;if(!n)return;
+    const at=el.querySelector('.ti,.nti,.nt1');if(at)at.insertAdjacentHTML('beforeend',`<span class="lc" title="${n} collegamenti">${ic('link',12)} ${n}</span>`);
+  });
+};
+render();
 })();
 </script>
 </body>
