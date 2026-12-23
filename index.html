@@ -1948,10 +1948,10 @@ render();
 </script>
 <style id="mod-css">
 /* Desktop: List, Notes e sidebar in stile pulito (mobile invariato) */
-body.ws{background-image:none}
-body.ws #side,body.ws:is([data-v=list],[data-v=done],[data-v=nt]){--bg:#f7f7f8;--card:#fff;--tx:#1f2023;--mut:#6e7076;--bd:#e6e6e9}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body.ws #side,:root:not([data-theme=light]) body.ws:is([data-v=list],[data-v=done],[data-v=nt]){--bg:#17181a;--card:#1f2023;--tx:#ececee;--mut:#94969c;--bd:#2e3034}}
-:root[data-theme=dark] body.ws #side,:root[data-theme=dark] body.ws:is([data-v=list],[data-v=done],[data-v=nt]){--bg:#17181a;--card:#1f2023;--tx:#ececee;--mut:#94969c;--bd:#2e3034}
+body.pro{background-image:none}
+body.ws #side,body.pro:is(.ws[data-v=list],.ws[data-v=done],.ws[data-v=nt],:not(.ws)){--bg:#f7f7f8;--card:#fff;--tx:#1f2023;--mut:#6e7076;--bd:#e6e6e9}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body.ws #side,:root:not([data-theme=light]) body.pro:is(.ws[data-v=list],.ws[data-v=done],.ws[data-v=nt],:not(.ws)){--bg:#17181a;--card:#1f2023;--tx:#ececee;--mut:#94969c;--bd:#2e3034}}
+:root[data-theme=dark] body.ws #side,:root[data-theme=dark] body.pro:is(.ws[data-v=list],.ws[data-v=done],.ws[data-v=nt],:not(.ws)){--bg:#17181a;--card:#1f2023;--tx:#ececee;--mut:#94969c;--bd:#2e3034}
 body.ws #side{color:var(--tx)}
 body.ws #side .br b{font:650 16px system-ui,sans-serif;letter-spacing:-.2px}
 body.ws #side i.dot{width:8px;height:8px;margin:0 4px;border-radius:50%}
@@ -1964,14 +1964,14 @@ body.ws #side i.dot{width:8px;height:8px;margin:0 4px;border-radius:50%}
 .wsp .t:has(+:not(.t)),.wsp .t:last-child{border-bottom-width:1px;border-radius:0 0 10px 10px}
 .wsp h3+.t:has(+:not(.t)),.wsp h3+.t:last-child{border-radius:10px}
 .wsp .now .t{border-width:1px 0 0;border-radius:0}
-body.ws .wsp .t:hover{transform:none;box-shadow:none;background:color-mix(in srgb,var(--tx) 4%,var(--card))}
+body.pro .wsp .t:hover{transform:none;box-shadow:none;background:color-mix(in srgb,var(--tx) 4%,var(--card))}
 .wsp .t input[type=checkbox]{width:17px;height:17px;margin:0}
 .wsp .t .b{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:16px}
 .wsp .t .m{font-size:12px;color:var(--mut);margin:0;display:flex;gap:10px;flex:none}
 .wsp .t.done .ti{text-decoration:line-through;color:var(--mut)}
 .wsp .tag{background:none;padding:0;display:inline-flex;align-items:center;gap:5px}
 .wsp .tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cl,#d9c34a)}
-body.ws[data-v=nt] .wsp{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;align-items:start}
+body.pro[data-v=nt] .wsp{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:12px;align-items:start}
 .wsp .nqb,.wsp .empty{grid-column:1/-1;margin:0}
 .wsp .nqb input{width:100%;font:14px system-ui,sans-serif;padding:9px 12px;background:var(--card)}
 .wsp .ne{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-content:start;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px}
@@ -1984,12 +1984,34 @@ body.ws[data-v=nt] .wsp{display:grid;grid-template-columns:repeat(auto-fill,minm
 .wsp .ne .na{height:auto;justify-content:flex-end}
 .wsp .ne .na button{font-size:12px;text-decoration:none;border:1px solid var(--bd);border-radius:6px;padding:2px 8px;height:auto}
 .wsp .ne.ok{opacity:.6}.wsp .ne.ok :is(.nti,.nb){text-decoration:line-through}
+/* telefono */
+body.pro:not(.ws) .hd h1{font:700 26px system-ui,sans-serif}
+body.pro:not(.ws) .wsk{margin-bottom:20px}
+body.pro:not(.ws) .wsp .t{padding:11px 12px}
+body.pro:not(.ws) .wsp .t .b{flex-direction:column;align-items:flex-start;gap:3px}
+body.pro:not(.ws) .wsp .t .m{flex-wrap:wrap;gap:4px 10px}
+@media (pointer:coarse){.wsp .t input[type=checkbox],.wsp .ne .nk{width:22px;height:22px}.wsp .ne .na button{min-height:34px}}
 </style>
+
 <script id="mod-js">
-(()=>{const render4=render;render=function(){render4();
-  if(!document.body.classList.contains('ws'))return;
+/* Stile Notebook o Professionale, ricordato separatamente per telefono e desktop */
+(()=>{
+const lab=document.createElement('label');lab.className='note';
+lab.innerHTML='Stile <select id="stl"><option value="nb">Notebook</option><option value="pro">Professionale</option></select>';
+$('#fsel').closest('label').before(lab);
+const key=()=>'ray_style_'+(document.body.classList.contains('ws')?'ws':'m');
+const mem={};
+const style=()=>{const k=key();if(!mem[k]){try{mem[k]=localStorage.getItem(k)}catch(e){}}return mem[k]||(k.endsWith('ws')?'pro':'nb')};
+const render4=render;
+render=function(){
+  render4();
+  const pro=style()==='pro';document.body.classList.toggle('pro',pro);$('#stl').value=pro?'pro':'nb';
+  if(!pro)return;
   const k=$('#view .nbk'),p=k&&k.querySelector('.pg');if(p){k.className='wsk';p.className='wsp'}
-};render()})();
+};
+$('#stl').onchange=e=>{const k=key();mem[k]=e.target.value;try{localStorage.setItem(k,mem[k])}catch(x){}render();movePill(true)};
+render();movePill(true);
+})();
 </script>
 </body>
 </html>
