@@ -1646,5 +1646,43 @@ document.addEventListener('drop',e=>{
 layout();
 })();
 </script>
+<style>body:not(.ws) main{min-height:100vh;overflow-x:clip}</style>
+<script id="swipe-js">
+/* Mobile: swipe orizzontale tra le viste, con la pill che segue il dito */
+(()=>{
+let s=null;
+const view=$('#view'),bar=$('.tabs'),pill=bar.querySelector('.tp'),btn=k=>bar.querySelector('[data-tab="'+k+'"]');
+const mark=b=>bar.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+const scrollsX=el=>{for(;el&&el!==document.body;el=el.parentElement)if(el.scrollWidth>el.clientWidth+2&&/auto|scroll/.test(getComputedStyle(el).overflowX))return true;return false};
+function release(){pill.style.transition='';view.style.transition='transform .2s,opacity .2s';view.style.transform=view.style.opacity='';setTimeout(()=>{view.style.transition=''},220)}
+function cancel(){if(s&&s.lock){release();mark(btn(s.cur));movePill(false)}s=null}
+document.addEventListener('touchstart',e=>{
+  cancel();
+  const t=e.touches[0],el=e.target;
+  if(document.body.classList.contains('ws')||e.touches.length!==1||bfs||!el.closest('main')||el.closest('.bs,.gb,input,textarea,select,.gg')||scrollsX(el))return;
+  if(t.clientX<24||t.clientX>innerWidth-24)return; /* lascia i gesti di sistema sui bordi */
+  s={x:t.clientX,y:t.clientY,at:Date.now(),cur:tab==='done'?'list':tab,dx:0,p:0};
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(!s)return;
+  if(e.touches.length!==1||rdrag||drag){cancel();return}
+  const t=e.touches[0],dx=t.clientX-s.x,dy=t.clientY-s.y;
+  if(!s.lock){if(Math.hypot(dx,dy)<10)return;if(Math.abs(dx)<Math.abs(dy)*1.4){s=null;return}s.lock=true;pill.style.transition='none'}
+  e.preventDefault();
+  const next=TABORD[TABORD.indexOf(s.cur)+(dx<0?1:-1)],a=btn(s.cur),b=next&&btn(next),p=b?Math.min(1,Math.abs(dx)/(innerWidth*.6)):0;
+  s.dx=dx;s.p=p;s.next=next;
+  view.style.transform='translateX('+dx*(b?.35:.08)+'px)';view.style.opacity=1-p*.45;
+  if(b){pill.style.left=a.offsetLeft+(b.offsetLeft-a.offsetLeft)*p+'px';pill.style.width=a.offsetWidth+(b.offsetWidth-a.offsetWidth)*p+'px';mark(p>.5?b:a)}
+},{passive:false});
+document.addEventListener('touchend',()=>{
+  if(!s||!s.lock){s=null;return}
+  const fast=Math.abs(s.dx)>30&&Math.abs(s.dx)/(Date.now()-s.at)>.4;
+  if(!s.next||!(s.p>.45||fast)){cancel();return}
+  const k=s.next;s=null;release();view.style.transition='';
+  swapSurface(k);tab=k;render();
+});
+document.addEventListener('touchcancel',cancel);
+})();
+</script>
 </body>
 </html>
