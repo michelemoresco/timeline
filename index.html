@@ -2040,10 +2040,11 @@ d.addEventListener('toggle',()=>{if(d.open)b.scrollIntoView({block:'nearest',beh
 </script>
 <style id="hb-css">
 .hd>div{min-width:0}
-#hb{margin-left:auto;align-self:center;flex:none;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:12px}
+#hb{margin-left:auto;align-self:center;flex:none;position:relative;width:22px;height:22px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:6px}
+#hb::before{content:"";position:absolute;inset:-11px}
 body.ws #hbm,#hbm[hidden]{display:none}
 #hbm{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.3)}
-#hbm>div{position:absolute;top:calc(64px + env(safe-area-inset-top,0px));right:12px;width:min(300px,calc(100vw - 24px));max-height:75vh;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px 14px 14px;box-shadow:0 12px 36px rgba(0,0,0,.25)}
+#hbm>div{position:absolute;top:calc(52px + env(safe-area-inset-top,0px));right:12px;width:min(300px,calc(100vw - 24px));max-height:75vh;overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px 14px 14px;box-shadow:0 12px 36px rgba(0,0,0,.25)}
 #hbm #set>summary{display:none}
 #hbm #setb button{width:100%;text-align:left}
 </style>
@@ -2051,7 +2052,7 @@ body.ws #hbm,#hbm[hidden]{display:none}
 /* Mobile: Impostazioni dietro il pulsante a tre righe accanto al titolo */
 (()=>{
 const hb=document.createElement('button');hb.id='hb';hb.type='button';hb.setAttribute('aria-label','Impostazioni');hb.setAttribute('aria-expanded','false');
-hb.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+hb.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
 $('.hd').append(hb);
 const m=document.createElement('div');m.id='hbm';m.hidden=true;m.innerHTML='<div role="dialog" aria-label="Impostazioni"></div>';document.body.append(m);
 const set=$('#set');
