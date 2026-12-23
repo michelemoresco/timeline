@@ -406,7 +406,7 @@ body.ws.narrow:not(.mini) #side{box-shadow:8px 0 24px rgba(0,0,0,.18)}
 #side .foot{display:flex;flex-direction:column;align-items:stretch;gap:2px;margin:0;padding:0}
 #side .foot select,#side select{max-width:100%;font:inherit;font-size:13px}
 #side label{font-size:13px;padding:4px 12px;color:var(--mut)}
-body.ws.mini #side :is(span.l,h4,.br svg.lg,.br b,details,select){display:none}
+body.ws.mini #side :is(span.l,h4,.br svg.lg,.br b,select){display:none}
 body.ws.mini #side button{justify-content:center;padding-inline:0}
 body.ws #top{display:flex;align-items:center;gap:8px;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--bd);margin:0 -24px 16px;padding:10px 24px}
 #top h2{font:600 17px/1.2 system-ui,sans-serif;margin:0;flex:1}
@@ -1554,7 +1554,7 @@ side.innerHTML=`<div class="br"><b>Timeline</b><button id="mn" title="Comprimi o
 <h4>Viste</h4>${Object.entries(V).map(([k,v],i)=>`<button data-tab="${k}" title="${v[0]}${i<6?' ('+(i+1)+')':''}">${svg(v[1])}<span class="l">${v[0]}</span></button>`).join('')}
 <h4>Quando</h4>${WHEN.map((w,i)=>`<button data-when="${w}" title="${w}">${svg(['M12 4v10M12 19h.01','M12 7v5l3 3M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18','M5 6h14v14H5zM5 10h14M12 14v2','M5 6h14v14H5zM9 15h6M13 13l2 2-2 2','M5 12h14'][i])}<span class="l">${w}</span></button>`).join('')}
 <h4>Categorie</h4>${[...CK,'idea'].map(c=>{const n=c==='idea'?'Ideas':CATS[c];return`<button class="c-${c}" data-cat="${c}" title="Mostra o nascondi ${n}"><i class="dot"></i><span class="l">${n}</span></button>`}).join('')}
-<details><summary title="Impostazioni">${svg('M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4')}<span class="l">Impostazioni</span></summary><label>Tema <select id="th"><option value="">Sistema</option><option value="light">Chiaro</option><option value="dark">Scuro</option></select></label></details>`;
+<div class="fh"><label class="note">Tema <select id="th"><option value="">Sistema</option><option value="light">Chiaro</option><option value="dark">Scuro</option></select></label></div>`;
 side.querySelector('.br').prepend(logo);
 const top_=document.createElement('div');top_.id='top';
 top_.innerHTML=`<h2></h2><input type="search" id="q" placeholder="Cerca  ( / )" aria-label="Cerca nella vista"><button id="td" title="Vai a oggi (T)">Oggi</button><button class="pri" id="nw" title="Nuovo (N)">+ Nuovo</button>`;
@@ -1584,7 +1584,7 @@ function sync(){
 function layout(){
   const w=mq.matches;B.classList.toggle('ws',w);B.classList.toggle('narrow',w&&nq_.matches);
   B.classList.toggle('mini',w&&(nq_.matches||get('ray_mini')==='1'));
-  if(w){setDial(false);side.querySelector('details').append(foot)}else{home.after(foot);cm.hidden=true}
+  if(w){setDial(false);side.querySelector('.fh').append(foot)}else{home.after(foot);cm.hidden=true}
   render();if(!w)movePill(true);
 }
 const base=render;render=function(){base();sync()};
@@ -1949,9 +1949,9 @@ render();
 <style id="mod-css">
 /* Desktop: List, Notes e sidebar in stile pulito (mobile invariato) */
 body.pro{background-image:none}
-body.ws #side,body.pro:is(.ws[data-v=list],.ws[data-v=done],.ws[data-v=nt],:not(.ws)){--bg:#f7f7f8;--card:#fff;--tx:#1f2023;--mut:#6e7076;--bd:#e6e6e9}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body.ws #side,:root:not([data-theme=light]) body.pro:is(.ws[data-v=list],.ws[data-v=done],.ws[data-v=nt],:not(.ws)){--bg:#17181a;--card:#1f2023;--tx:#ececee;--mut:#94969c;--bd:#2e3034}}
-:root[data-theme=dark] body.ws #side,:root[data-theme=dark] body.pro:is(.ws[data-v=list],.ws[data-v=done],.ws[data-v=nt],:not(.ws)){--bg:#17181a;--card:#1f2023;--tx:#ececee;--mut:#94969c;--bd:#2e3034}
+body.ws #side,body.pro:is(.ws[data-v=list],.ws[data-v=done],.ws[data-v=nt],:not(.ws)){--bg:#f2f2f2;--card:#fff;--tx:#202020;--mut:#717171;--bd:#e4e4e4}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) body.ws #side,:root:not([data-theme=light]) body.pro:is(.ws[data-v=list],.ws[data-v=done],.ws[data-v=nt],:not(.ws)){--bg:#181818;--card:#212121;--tx:#ededed;--mut:#969696;--bd:#313131}}
+:root[data-theme=dark] body.ws #side,:root[data-theme=dark] body.pro:is(.ws[data-v=list],.ws[data-v=done],.ws[data-v=nt],:not(.ws)){--bg:#181818;--card:#212121;--tx:#ededed;--mut:#969696;--bd:#313131}
 body.ws #side{color:var(--tx)}
 body.ws #side .br b{font:650 16px system-ui,sans-serif;letter-spacing:-.2px}
 body.ws #side i.dot{width:8px;height:8px;margin:0 4px;border-radius:50%}
@@ -2011,6 +2011,29 @@ render=function(){
 };
 $('#stl').onchange=e=>{const k=key();mem[k]=e.target.value;try{localStorage.setItem(k,mem[k])}catch(x){}render();movePill(true)};
 render();movePill(true);
+})();
+</script>
+<style id="set-css">
+.foot #set{width:100%}
+body:not(.ws) .foot #set>summary{display:flex;justify-content:center;align-items:center;gap:8px;min-height:46px;border:1px solid var(--bd);border-radius:12px;background:var(--card);cursor:pointer;list-style:none}
+#set>summary::-webkit-details-marker{display:none}
+#setb{display:flex;flex-direction:column;gap:6px;padding-top:8px}
+#setb label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0}
+body:not(.ws) #setb :is(select,button){min-height:44px;font:inherit;font-size:15px}
+#side .fh{margin-top:auto;padding-top:12px}
+body.ws.mini #side #setb{display:none}
+:root[data-theme=dark] button.pri{color:#0d1530}
+</style>
+<script id="set-js">
+/* Un unico pulsante Impostazioni con tema, stile, carattere, esporta e backup */
+(()=>{
+const foot=$('.foot')||$('#ics').parentElement,d=document.createElement('details');d.id='set';
+d.innerHTML='<summary title="Impostazioni">'+ic('palette',18)+'<span class="l">Impostazioni</span></summary><div id="setb"></div>';
+foot.prepend(d);
+const b=d.querySelector('#setb');
+[$('#th').closest('label'),$('#stl').closest('label'),$('#fsel').closest('label'),$('#ics'),$('#bk'),$('#rs')].forEach(x=>b.append(x));
+d.querySelector('summary').addEventListener('click',e=>{if(document.body.classList.contains('mini')&&document.body.classList.contains('ws')){e.preventDefault();document.body.classList.remove('mini');d.open=true}});
+d.addEventListener('toggle',()=>{if(d.open)b.scrollIntoView({block:'nearest',behavior:'smooth'})});
 })();
 </script>
 </body>
