@@ -1619,6 +1619,7 @@ document.addEventListener('contextmenu',e=>{
   if(!ed)return;e.preventDefault();cm.innerHTML='';
   const add=(l,f)=>{const b=document.createElement('button');b.textContent=l;b.onclick=ev=>{ev.stopPropagation();cm.hidden=true;f()};cm.append(b)};
   add('Modifica',()=>ed.click());
+  if(ed.dataset.act!=='nedit')add('Rimanda…',()=>openPP(ed.dataset.id));
   if(ck)add('Completa o riapri',()=>ck.click());
   c.querySelectorAll('[data-act=n2t],[data-act=n2i]').forEach(x=>add(x.dataset.act==='n2t'?'Trasforma in to-do':'Trasforma in idea',()=>x.click()));
   add('Elimina…',()=>{ed.click();$('#delb').click()});
@@ -1745,7 +1746,7 @@ function revert(){
 $('#ud button').onclick=revert;
 window.addEventListener('click',e=>{
   if(e.target.closest('#delb,#bbdel,#gdel'))watch('Eliminato');
-  else if(e.target.closest('[data-act=done],[data-act=idone],[data-nk]'))watch('Stato aggiornato');
+  else if(e.target.closest('[data-act=done],[data-act=idone],[data-nk],[data-pp]'))watch('Stato aggiornato');
 },true);
 window.addEventListener('drop',()=>watch('Spostato'),true);
 
@@ -2068,6 +2069,59 @@ m.addEventListener('click',e=>{if(e.target===m||e.target.closest('#ics,#bk,#rs')
 document.addEventListener('keydown',e=>{if(e.key==='Escape')show(false)});
 matchMedia('(min-width:700px) and (min-height:521px)').addEventListener('change',place);
 place();
+})();
+</script>
+<style id="pp-css">
+#ppm[hidden],#ppr[hidden]{display:none}
+#ppm{position:fixed;inset:0;z-index:88;background:rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;padding:16px}
+#ppm>div{width:min(320px,100%);background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px}
+#ppm>div,#ppr{display:flex;flex-direction:column;gap:8px}
+#ppm button,#ppr button{min-height:40px}
+.ppx{display:flex;gap:8px}.ppx button{flex:1}
+.ppx input{flex:1.4;min-width:0;font:inherit;padding:6px 8px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
+@media (pointer:coarse){body:not(.ws) .t{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
+</style>
+<script id="pp-js">
+/* Rimanda: domani, tra una settimana o data scelta */
+(()=>{
+const row=()=>'<div class="ppx"><button type="button" data-pp="1">Domani</button><button type="button" data-pp="7">Tra una settimana</button></div><div class="ppx"><input type="date" aria-label="Nuova data"><button type="button" data-pp="date">Rimanda</button></div>';
+const dateOf=b=>b.dataset.pp==='date'?b.closest('[data-box]').querySelector('input[type=date]').value:addDays(today(),+b.dataset.pp);
+const find=id=>{const t=tasks.find(x=>String(x.id)===String(id));if(t)return{o:t,p:save};const i=BS.boards.flatMap(b=>b.d.ideas).find(x=>String(x.id)===String(id));return i&&{o:i,p:saveB}};
+
+/* nell'editor: imposta la data e salva tutto */
+const r=document.createElement('div');r.id='ppr';r.dataset.box='';r.hidden=true;r.innerHTML='<div class="note">Rimanda</div>'+row();
+$('#addb').before(r);
+r.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-pp]'),d=b&&dateOf(b);if(d){$('#fd').value=d;$('#addb').click()}});
+['input','change'].forEach(n=>r.addEventListener(n,e=>e.stopPropagation()));
+const open5=openM;openM=function(t,o){open5(t,o);r.hidden=!t||mode==='note'||!!t.done;r.querySelector('input').value=''};
+
+/* menu rapido (tasto destro o pressione lunga) */
+const m=document.createElement('div');m.id='ppm';m.hidden=true;m.innerHTML='<div data-box role="dialog" aria-label="Rimanda"><b></b>'+row()+'<button type="button" data-edit>Apri e modifica</button></div>';
+document.body.append(m);let id=null;
+window.openPP=i=>{const x=find(i);if(!x||x.o.done)return false;id=i;m.querySelector('b').textContent='Rimanda · '+(x.o.title||x.o.text);m.querySelector('input').value='';m.hidden=false;return true};
+m.onclick=e=>{
+  const b=e.target.closest('button'),x=find(id);
+  if(e.target===m){m.hidden=true;return}
+  if(!b||!x)return;
+  if(b.dataset.pp){const d=dateOf(b);if(!d)return;x.o.due=d;m.hidden=true;x.p()}
+  else{m.hidden=true;openM(x.o)}
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')m.hidden=true});
+
+/* pressione lunga su telefono */
+let tm=0,sx=0,sy=0,held=false;
+const stop=()=>clearTimeout(tm);
+document.addEventListener('touchstart',e=>{
+  stop();held=false;
+  if(document.body.classList.contains('ws')||e.touches.length!==1||e.target.closest('input'))return;
+  const c=e.target.closest('.t'),a=c&&c.querySelector('[data-act=edit],[data-act=iedit]');if(!a)return;
+  sx=e.touches[0].clientX;sy=e.touches[0].clientY;
+  tm=setTimeout(()=>{held=window.openPP(a.dataset.id)},500);
+},{passive:true});
+document.addEventListener('touchmove',e=>{if(Math.hypot(e.touches[0].clientX-sx,e.touches[0].clientY-sy)>8)stop()},{passive:true});
+document.addEventListener('touchcancel',stop);
+document.addEventListener('touchend',e=>{stop();if(held){e.preventDefault();held=false}},{passive:false});
+document.addEventListener('contextmenu',e=>{if(!document.body.classList.contains('ws')&&e.target.closest('.t'))e.preventDefault()});
 })();
 </script>
 </body>
