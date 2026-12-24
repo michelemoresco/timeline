@@ -554,6 +554,14 @@ body.ws #hbm,#hbm[hidden]{display:none}
 @font-face{font-family:PF-sourcesans;src:url(font-sourcesans.woff2) format("woff2");font-display:swap}
 body.pro[data-pf] :is(.hd,.tabs,#side,#top,#hbm,.wsp),body.pro[data-pf] :is(.hd,.tabs,#side,#top,#hbm,.wsp) *{font-family:var(--pf),system-ui,sans-serif!important}
 #pfl[hidden]{display:none!important}
+body.ws .qf{display:none!important}
+body.ws.qfon .wsp .t{border-bottom-width:1px;border-radius:8px;margin-bottom:4px}
+.gsum{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.gsum button{font-size:13px;padding:4px 10px}.gsum button:disabled{opacity:.45}
+.gsum .s-now:not(:disabled){color:var(--ac)}.gsum .s-late:not(:disabled){color:var(--red);font-weight:700}.gsum .s-ok:not(:disabled){color:var(--grn)}
+.gk{flex:none;width:15px;height:15px;margin:0 4px;accent-color:var(--grn)}.gs .gk{margin-left:16px}.gs .gk+.gn.ind{padding-left:0}
+.gr.g-now .gn{font-weight:700;color:var(--ac)}.gr.g-now .gbar{box-shadow:0 0 0 2px var(--ac)}
+.gr.g-late .gn{font-weight:700;color:var(--red)}.gr.g-late .gn::before{content:"! "}.gr.g-late .gbar{box-shadow:0 0 0 2px var(--red)}
+.gr.g-ok .gn{text-decoration:line-through;opacity:.55}.gr.g-ok .gbar{opacity:.35}
 </style>
 </head>
 <body>
@@ -614,8 +622,8 @@ body.pro[data-pf] :is(.hd,.tabs,#side,#top,#hbm,.wsp),body.pro[data-pf] :is(.hd,
 </div></div>
 <script>
 /* Estensioni: ogni modulo in fondo al file si registra qui */
-const HOOK={render:[],beforeOpen:[],open:[],beforeClose:[],close:[]};
-function render(){renderBase();HOOK.render.forEach(f=>f())}
+const HOOK={beforeRender:[],render:[],beforeOpen:[],open:[],beforeClose:[],close:[]};
+function render(){HOOK.beforeRender.forEach(f=>f());renderBase();HOOK.render.forEach(f=>f())}
 function openM(t,o){HOOK.beforeOpen.forEach(f=>f());openMBase(t,o);HOOK.open.forEach(f=>f(t,o))}
 function closeM(){HOOK.beforeClose.slice().reverse().forEach(f=>f());closeMBase();HOOK.close.forEach(f=>f())}
 window.addEventListener('error',e=>{const s=document.getElementById('sync');if(s)s.textContent='Errore: '+e.message});
@@ -1705,7 +1713,7 @@ function sync(){
   B.dataset.v=tab;
   side.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   side.querySelectorAll('[data-cat]').forEach(b=>{const off=hidden.has(b.dataset.cat);b.classList.toggle('off',off);b.setAttribute('aria-pressed',!off)});
-  $('#top h2').textContent=V[tab][0];$('#td').hidden=tab!=='tl'&&tab!=='list';
+  $('#top h2').textContent=V[tab][0];$('#td').hidden=tab!=='tl'&&tab!=='list'&&tab!=='gt';
   if(mq.matches&&fine.matches&&tab==='tl')document.querySelectorAll('.tg .r .t').forEach(t=>{if(t.querySelector('[data-act=done]'))t.draggable=true});
   search();
 }
@@ -1721,10 +1729,11 @@ const toggle=()=>{const m=B.classList.toggle('mini');if(!nq_.matches)put('ray_mi
 $('#mn').onclick=toggle;
 const go=k=>{if(tab===k)return;swapSurface(k);tab=k;render()};
 function jump(w){
+  if(tab==='gt'){gToday();return}
   const el=w==='Urgente'?$('.now'):tab==='tl'?$('.r.td'):[...document.querySelectorAll('#view h3')].find(h=>h.textContent===w);
   if(el)el.scrollIntoView({behavior:'smooth',block:'center'});
 }
-side.addEventListener('click',e=>{const b=e.target.closest('[data-when]');if(b){go('list');jump(b.dataset.when)}if(nq_.matches&&e.target.closest('[data-tab],[data-when]'))B.classList.add('mini')});
+side.addEventListener('click',e=>{const b=e.target.closest('[data-when]');if(b)setWhen(b.dataset.when);if(nq_.matches&&e.target.closest('[data-tab],[data-when]'))B.classList.add('mini')});
 $('#td').onclick=()=>jump('Oggi');
 $('#q').oninput=search;
 const create=()=>{if(tab==='gt')openG({mode:'pick'});else if(tab==='bb')openBB();else openM(null,{mode:tab==='nt'?'note':tab==='bd'?'idea':'todo'})};
@@ -1736,7 +1745,7 @@ document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!$('#modal').hidden){$('#addb').click();return}
   if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,textarea,select')||['modal','xmodal','bmodal','gxm','gmodal'].some(i=>!document.getElementById(i).hidden))return;
   const k=e.key.toLowerCase(),n=Object.keys(V)[+k-1];
-  if(k==='n')create();else if(k==='/')$('#q').focus();else if(k==='t'){if(tab!=='tl')go('list');jump('Oggi')}else if(k==='[')toggle();else if(n&&+k<7)go(n);else return;
+  if(k==='n')create();else if(k==='/')$('#q').focus();else if(k==='t'){if(tab!=='tl'&&tab!=='gt')go('list');jump('Oggi')}else if(k==='[')toggle();else if(n&&+k<7)go(n);else return;
   e.preventDefault();
 });
 
@@ -1857,7 +1866,7 @@ function revert(){
 $('#ud button').onclick=revert;
 window.addEventListener('click',e=>{
   if(e.target.closest('#delb,#bbdel,#gdel'))watch('Eliminato');
-  else if(e.target.closest('[data-act=done],[data-act=idone],[data-nk],[data-pp]'))watch('Stato aggiornato');
+  else if(e.target.closest('[data-act=done],[data-act=idone],[data-nk],[data-pp],[data-gk]'))watch('Stato aggiornato');
 },true);
 window.addEventListener('drop',()=>watch('Spostato'),true);
 
@@ -2137,6 +2146,156 @@ sel.onchange=()=>{try{localStorage.setItem('ray_pfont',sel.value)}catch(e){}appl
 HOOK.render.push(apply);
 apply();movePill(true);
 document.fonts&&document.fonts.ready.then(()=>movePill(true));
+})();
+</script>
+<script id="when-js">
+/* Quando: filtri veri sulla List, con conteggio */
+(()=>{
+let cur=null;
+const all=()=>tasks.filter(t=>!t.done&&!hidden.has(t.cat)).concat(hidden.has('idea')?[]:allIdeas().filter(i=>i.due&&!i.done));
+const test={
+  Urgente:x=>tasks.includes(x)&&active(x),
+  Scaduti:x=>x.due&&diff(x.due)<0,
+  Oggi:x=>x.due&&diff(x.due)===0,
+  'Prossimi 7 giorni':x=>x.due&&diff(x.due)>0&&diff(x.due)<=7,
+  'Senza data':x=>!x.due
+};
+const btns=[...document.querySelectorAll('#side [data-when]')];
+btns.forEach(b=>b.insertAdjacentHTML('beforeend','<span class="l" data-num style="margin-left:auto;opacity:.6"></span>'));
+window.setWhen=w=>{
+  cur=tab==='list'&&cur===w?null:w;
+  if(tab!=='list'){swapSurface('list');tab='list'}
+  render();window.scrollTo(0,0);
+};
+HOOK.render.push(()=>{
+  if(tab!=='list')cur=null;
+  const items=all();
+  btns.forEach(b=>{const w=b.dataset.when;b.querySelector('[data-num]').textContent=items.filter(test[w]).length||'';b.classList.toggle('on',w===cur);b.setAttribute('aria-pressed',w===cur)});
+  document.body.classList.toggle('qfon',!!cur);
+  if(!cur||!document.body.classList.contains('ws'))return;
+  const ok=new Set(items.filter(test[cur]).map(x=>String(x.id)));
+  let shown=0;
+  document.querySelectorAll('#view .t').forEach(el=>{
+    const a=el.querySelector('[data-act=edit],[data-act=iedit]'),v=!!a&&ok.has(a.dataset.id);
+    el.classList.toggle('qf',!v);if(v)shown++;
+  });
+  document.querySelectorAll('#view h3').forEach(h=>{let n=h.nextElementSibling,any=false;for(;n&&n.tagName!=='H3';n=n.nextElementSibling)if(n.matches('.t:not(.qf)'))any=true;h.classList.toggle('qf',!any)});
+  const now=$('#view .now');if(now)now.classList.toggle('qf',!now.querySelector('.t:not(.qf)'));
+  $('#view').insertAdjacentHTML('afterbegin',`<div class="note" id="qfb">Filtro: <b>${cur}</b>${shown?'':' · nessuna attività'} <button type="button">Mostra tutto</button></div>`);
+  $('#qfb button').onclick=()=>{cur=null;render()};
+});
+render();
+})();
+</script>
+<script id="gantt-js">
+/* Gantt: vai a oggi, fatte, in corso, in ritardo */
+(()=>{
+window.gToday=()=>{const gb=$('.gb'),t=gb&&gb.querySelector('.gtd');if(t)gb.scrollTo({left:Math.max(0,t.offsetLeft-(gb.clientWidth-196)/2),behavior:'smooth'})};
+const find=rid=>{const[k,id]=rid.split(':');if(k==='g'){const g=BD.gantt.find(x=>String(x.id)===id);return g&&{o:g,leaf:!(g.subs||[]).length}}
+  const x=BD.gantt.flatMap(g=>g.subs||[]).find(x=>String(x.id)===id);return x&&{o:x,leaf:true}};
+const state=x=>x.done?'ok':!x.end?'':x.end<today()?'late':x.start&&x.start<=today()?'now':'';
+HOOK.render.push(()=>{
+  if(tab!=='gt'||!$('.gb'))return;
+  const n={now:0,late:0,ok:0};
+  document.querySelectorAll('.gb .gr[data-rid]').forEach(row=>{
+    const r=find(row.dataset.rid);if(!r)return;
+    let st;
+    if(r.leaf){
+      st=state(r.o);if(st)n[st]++;
+      row.querySelector('.gn').insertAdjacentHTML('beforebegin',`<input type="checkbox" class="gk" data-gk="${row.dataset.rid}" ${r.o.done?'checked':''} aria-label="Fatta">`);
+    }else{ /* il gruppo riassume i suoi sottoelementi */
+      const s=r.o.subs.map(state);st=s.includes('late')?'late':r.o.subs.every(x=>x.done)?'ok':s.includes('now')?'now':'';
+    }
+    if(st)row.classList.add('g-'+st);
+  });
+  $('.gb').insertAdjacentHTML('beforebegin',`<div class="gsum"><button type="button" id="gtoday">Oggi</button>${[['now','● In corso'],['late','! In ritardo'],['ok','✓ Fatte']].map(([k,l])=>`<button type="button" class="s-${k}" data-gj="${k}" ${n[k]?'':'disabled'}>${l} ${n[k]}</button>`).join('')}</div>`);
+  $('#gtoday').onclick=gToday;
+  document.querySelectorAll('[data-gj]').forEach(b=>b.onclick=()=>{ /* passa da una all'altra */
+    const rows=[...document.querySelectorAll('.gb .gs.g-'+b.dataset.gj+',.gb .gp.g-'+b.dataset.gj)].filter(x=>x.querySelector('.gk'));
+    const i=(+b.dataset.i||0)%rows.length,row=rows[i],gb=$('.gb'),bar=row.querySelector('.gbar');b.dataset.i=i+1;
+    gb.scrollTo({top:row.offsetTop-gb.clientHeight/2,left:bar?Math.max(0,bar.offsetLeft-40):gb.scrollLeft,behavior:'smooth'});
+  });
+});
+document.addEventListener('change',e=>{
+  const c=e.target.closest('[data-gk]');if(!c)return;const r=find(c.dataset.gk);if(r){r.o.done=c.checked;saveB()}
+});
+if(tab==='gt')render();
+})();
+</script>
+<script id="link-gantt-js">
+/* Gantt ↔ List: la voce Gantt con tid è la stessa attività. syn = ultimi valori allineati */
+(()=>{
+const rows=()=>BS.boards.flatMap(b=>b.d.gantt.flatMap(g=>[g,...(g.subs||[])].map(x=>({b,g,x}))));
+const task=id=>tasks.find(t=>String(t.id)===String(id));
+const nameOf=r=>r.x===r.g?gInfo(r.g).name:r.x.name;
+let busy=false;
+function reconcile(){
+  if(busy)return;let tc=false,bc=false;
+  rows().forEach(r=>{
+    const x=r.x,t=x.tid!=null&&task(x.tid);if(!t)return;
+    const y=x.syn||{};
+    /* per ogni campo: chi è cambiato dall'ultima volta aggiorna l'altro */
+    const f=(key,gv,tv,toTask,toGantt)=>{let v=gv;
+      if(gv!==y[key]&&gv!=null&&gv!==''){if(tv!==gv){toTask(gv);tc=true}}
+      else if(tv!==gv&&tv!=null&&tv!==''){toGantt(tv);v=tv;bc=true}
+      if(y[key]!==v){y[key]=v;bc=true}};
+    f('n',nameOf(r),t.title,v=>t.title=v,v=>x.name=v);
+    f('e',x.end||null,t.due||null,v=>{t.due=v;t.rem=REM[t.cat]},v=>{x.end=v;if(!x.start||x.start>v)x.start=v});
+    f('d',!!x.done,!!t.done,v=>{t.done=v;t.doneAt=v?Date.now():0},v=>x.done=v);
+    x.syn=y;
+  });
+  if(!tc&&!bc)return;
+  busy=true;if(bc)persistBS();if(tc)save();busy=false;
+}
+HOOK.beforeRender.push(reconcile);
+const goto=k=>{if(tab!==k){swapSurface(k);tab=k}render()};
+
+/* editor dell'attività: aggiungi o mostra nel Gantt */
+const box=document.createElement('div');box.id='tog';box.hidden=true;box.style.cssText='flex-direction:column;gap:8px';$('#addb').before(box);
+['input','change'].forEach(n=>box.addEventListener(n,e=>e.stopPropagation()));
+const open=t=>{
+  const r=rows().find(r=>String(r.x.tid)===String(t.id));
+  box.innerHTML='<div class="note">Gantt</div>'+(r?'<button type="button" data-tg="show">Mostra nel Gantt</button>':
+    `<select aria-label="Gruppo">${BD.gantt.map(g=>`<option value="${g.id}">${esc(gInfo(g).name)}</option>`).join('')}<option value="">Nuovo gruppo: ${esc(CATS[t.cat]||'Attività')}</option></select><label class="note">Inizio <input type="date" value="${t.due&&t.due<today()?t.due:today()}"></label><button type="button" data-tg="add">Aggiungi al Gantt</button>`);
+};
+box.addEventListener('click',e=>{
+  e.stopPropagation();const b=e.target.closest('[data-tg]');if(!b||!editing)return;
+  const id=editing.id,gid=(box.querySelector('select')||{}).value,start=(box.querySelector('input')||{}).value||today();
+  $('#addb').click(); /* salva prima le modifiche in corso */
+  const t=task(id);if(!t)return;
+  if(b.dataset.tg==='show'){
+    const r=rows().find(r=>String(r.x.tid)===String(id));if(!r)return;
+    if(r.b.d!==BD)setBoard(r.b,true);goto('gt');
+    const el=document.querySelector(`.gr[data-rid="${r.x===r.g?'g':'s'}:${r.x.id}"]`);if(el)el.scrollIntoView({block:'center'});return;
+  }
+  let g=BD.gantt.find(g=>String(g.id)===gid);
+  if(!g){g={id:nid(),ref:null,name:CATS[t.cat]||'Attività',color:CHALK[BD.gantt.length%CHALK.length],subs:[]};BD.gantt.push(g)}
+  const end=t.due||start;
+  g.subs.push({id:nid(),name:t.title,start:start>end?end:start,end,done:!!t.done,tid:t.id});
+  saveB();goto('gt');
+});
+HOOK.open.push(t=>{const ok=t&&mode==='todo';box.hidden=!ok;box.style.display=ok?'flex':'none';if(ok)open(t)});
+
+/* righe del Gantt: porta in List */
+HOOK.render.push(()=>{
+  if(tab!=='gt')return;
+  document.querySelectorAll('.gb .gk').forEach(c=>{
+    const has=rows().some(r=>(r.x===r.g?'g:':'s:')+r.x.id===c.dataset.gk&&r.x.tid!=null&&task(r.x.tid));
+    c.insertAdjacentHTML('afterend',`<button type="button" class="gx" data-gl="${c.dataset.gk}" title="${has?'Apri in List':'Aggiungi alla List'}" aria-label="${has?'Apri in List':'Aggiungi alla List'}">${has?'↗':'+☰'}</button>`);
+  });
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-gl]');if(!b)return;
+  const r=rows().find(r=>(r.x===r.g?'g:':'s:')+r.x.id===b.dataset.gl);if(!r)return;
+  let t=r.x.tid!=null&&task(r.x.tid);
+  if(!t){
+    const due=r.x.end||null;
+    t={id:nid(),title:nameOf(r),due,time:null,cat:'altro',rec:null,rem:due?REM.altro:[],done:!!r.x.done};
+    tasks.push(t);r.x.tid=t.id;r.x.syn={n:t.title,e:due,d:t.done};persistBS();save();
+  }
+  goto('list');openM(t);
+});
+render();
 })();
 </script>
 </body>
