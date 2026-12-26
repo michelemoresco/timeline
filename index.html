@@ -588,6 +588,10 @@ body[data-v=yp] :is(#now,#filters,main>.note),body:not(.ws)[data-v=yp] .foot{dis
 #ypm>div{width:min(420px,100%);max-height:90vh;overflow:auto;background:var(--card);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
 #ypm .ypl{margin:0}#ypm label{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}#ypm :is(select,input){font:inherit;font-size:14px;padding:5px 8px}
 .ypa{display:flex;justify-content:flex-end;gap:8px}
+/* pixel quadrati */
+.ypv .ypg{grid-template-columns:20px repeat(12,minmax(0,26px));justify-content:center;align-items:center}
+.ypv .ypg button{width:100%;height:auto;min-height:0;aspect-ratio:1/1;align-self:center}
+#ypm [data-auto]{border-style:dashed}
 </style>
 </head>
 <body>
@@ -1498,7 +1502,7 @@ document.addEventListener('click',e=>{
   if(a0==='pdel'){if(pb&&confirm('Eliminare il gruppo “'+pb.name+'” e le sue idee?')){unlink(['p:'+id0].concat(BD.ideas.filter(x=>x.pid===id0).map(x=>'i:'+x.id),BD.subs.filter(x=>x.pid===id0).map(x=>'s:'+x.id)));BD.subs=BD.subs.filter(x=>x.pid!==id0);BD.projects=BD.projects.filter(x=>x!==pb);BD.ideas=BD.ideas.filter(x=>x.pid!==id0);saveB()}return}
   const t=tasks.find(x=>x.id===id0),a=a0;
   if(a==='done'&&t){t.done=b.checked;t.doneAt=t.done?Date.now():0;justDone=t.done?t.id:null;
-    if(t.done&&t.rec&&t.due&&!t.spawned){let nx=advance(t.due,t.rec),k=0;while(nx<today()&&k++<500)nx=advance(nx,t.rec);const n=nid();tasks.push({id:n,title:t.title,due:nx,time:t.time,cat:t.cat,rem:[...(t.rem||[])],rec:t.rec,done:false});t.spawned=n}
+    if(t.done&&t.rec&&t.due&&!t.spawned){let nx=advance(t.due,t.rec),k=0;while(nx<today()&&k++<500)nx=advance(nx,t.rec);const n=nid();tasks.push({id:n,title:t.title,due:nx,time:t.time,cat:t.cat,rem:[...(t.rem||[])],rec:t.rec,done:false,px:t.px,sub:(t.sub||[]).map(x=>({t:x.t,d:false}))});t.spawned=n}
     else if(!t.done&&t.spawned){const sp=tasks.find(x=>x.id===t.spawned);if(sp&&!sp.done)tasks=tasks.filter(x=>x!==sp);t.spawned=null}
     save()}
   else if(a==='del'&&t){if(confirm('Eliminare questa attività?')){tasks=tasks.filter(x=>x!==t);save()}}
@@ -2026,11 +2030,6 @@ HOOK.beforeClose.push(()=>{
   }
   list=[];
 });
-/* le attività ricorrenti ripartono con la checklist vuota */
-document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-act=done]');if(!b)return;
-  const t=tasks.find(x=>String(x.id)===b.dataset.id);if(t&&t.rec&&!t.done&&t.sub)t.sub=t.sub.map(x=>({t:x.t,d:false}));
-},true);
 HOOK.render.push(()=>{
   document.querySelectorAll('[data-act=edit]').forEach(el=>{
     const t=tasks.find(x=>String(x.id)===el.dataset.id),at=el.querySelector('.ti');
@@ -2351,7 +2350,9 @@ if(tab==='bb')render();
 <script id="yp-js">
 /* Year in pixels: tinta = progetto o attività, intensità = produttività */
 (()=>{
-const C={euclid:['Euclid','#3b6fd8'],et:['ET','#8e5bd0'],wst:['WST','#0f9d8a'],redh0t:['RedH0t','#d9453f'],virgo:['Virgo','#e08a1e'],lez:['Lezioni','#2f9e44'],conf:['Conferenze','#c2418a'],free:['Tempo libero','#d6b21e'],vac:['Vacanze','#38b6d9']};
+const C={cchron:['CChron','#d99a55'],cclock:['CClock','#7585d8'],gc:['GC','#df8585'],gw:['GW','#86b4dc'],euclid:['Euclid','#86c29c'],virgo:['Virgo','#a6a8a3'],et:['ET','#a48bdc'],prj:['Projects','#e0bb45'],wst:['WST','#0f9d8a'],redh0t:['RedH0t','#c4362f'],
+stud:['Studenti/PhD','#8a9a2f'],rev:['Review','#9a6b4f'],book:['Libro','#8c2450'],lez:['Lezioni','#1f7a3a'],conf:['Conferenze','#c2418a'],free:['Tempo libero','#c5d63c'],vac:['Vacanze','#22c3d6']};
+window.PXC=C;
 const K='ray_yp_v1',FLAT=['free','vac'];
 let D={};try{D=JSON.parse(localStorage.getItem(K))||{}}catch(e){}
 const put=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){alert('Non riesco a salvare i pixel su questo dispositivo.')}};
@@ -2360,17 +2361,19 @@ let year=+today().slice(0,4),filter=null;
 const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const doneOn=k=>tasks.filter(t=>t.done&&t.doneAt&&key(new Date(t.doneAt))===k);
 const level=(k,x)=>x&&x.l?x.l:Math.min(4,doneOn(k).length);
-const lvl=(k,x,c)=>(x.lv&&x.lv[c])||level(k,x);
+const tagged=(k,c)=>doneOn(k).filter(t=>t.px===c).length;
+const cats=(k,x)=>[...new Set([...((x&&x.c)||[]),...doneOn(k).map(t=>t.px)])].filter(c=>C[c]);
+const lvl=(k,x,c)=>(x&&x.lv&&x.lv[c])||Math.min(4,tagged(k,c))||level(k,x);
 const tint=(c,l)=>`color-mix(in srgb,${c} ${[30,30,52,76,100][l]}%,var(--card))`;
 function fill(k){
-  const x=D[k],cs=(x&&x.c||[]).filter(c=>C[c]&&(!filter||c===filter));
+  const x=D[k],cs=cats(k,x).filter(c=>!filter||c===filter);
   if(!cs.length){const l=level(k,x);return !filter&&l?tint('#7a7d85',l):''}
   const col=cs.map(c=>tint(C[c][1],FLAT.includes(c)?4:lvl(k,x,c)||1)),w=100/col.length;
   /* rettangolini affiancati, separati da un filo */
   return col.length===1?col[0]:`linear-gradient(90deg,${col.map((v,i)=>`${v} ${i*w}% calc(${(i+1)*w}% - ${i<col.length-1?1:0}px)${i<col.length-1?`,var(--card) calc(${(i+1)*w}% - 1px) ${(i+1)*w}%`:''}`).join(',')})`;
 }
 function view(){
-  const tot={};Object.keys(D).filter(k=>k.startsWith(year+'-')).forEach(k=>(D[k].c||[]).forEach(c=>tot[c]=(tot[c]||0)+1));
+  const tot={};new Set([...Object.keys(D),...tasks.filter(t=>t.done&&t.doneAt&&t.px).map(t=>key(new Date(t.doneAt)))]).forEach(k=>{if(k.startsWith(year+'-'))cats(k,D[k]).forEach(c=>tot[c]=(tot[c]||0)+1)});
   let g='<i></i>'+'GFMAMGLASOND'.split('').map(m=>`<i>${m}</i>`).join('');
   for(let d=1;d<=31;d++){g+=`<i>${d}</i>`;for(let m=0;m<12;m++){const dt=new Date(year,m,d);
     if(dt.getMonth()!==m){g+='<span></span>';continue}
@@ -2386,7 +2389,7 @@ function levels(k,x){
 function edit(k){
   const x=D[k]||{},done=doneOn(k);
   m.innerHTML=`<div role="dialog" aria-label="Giorno"><b>${new Date(k+'T12:00').toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'})}</b>
-<div class="ypl">${Object.entries(C).map(([c,v])=>`<button type="button" data-yc="${c}" class="${(x.c||[]).includes(c)?'on':''}"><i style="background:${v[1]}"></i>${v[0]}</button>`).join('')}</div>
+<div class="ypl">${Object.entries(C).map(([c,v])=>`<button type="button" data-yc="${c}" class="${cats(k,x).includes(c)?'on':''}" ${tagged(k,c)?'data-auto':''}><i style="background:${v[1]}"></i>${v[0]}</button>`).join('')}</div>
 <div id="ylv"></div>
 <input type="text" id="yn" placeholder="Nota del giorno" value="${esc(x.n||'')}">
 <label>Ripeti <select id="yr"><option value="">no</option><option value="7">ogni settimana</option><option value="1">ogni giorno</option></select> fino al <input type="date" id="yu"></label>
@@ -2396,12 +2399,12 @@ ${done.length?`<div class="note">${done.map(t=>'✓ '+esc(t.title)).join('<br>')
 }
 m.onclick=e=>{
   const c=e.target.closest('[data-yc]'),b=e.target.closest('[data-yx]');
-  if(c){if(c.classList.contains('on')||m.querySelectorAll('[data-yc].on').length<3)c.classList.toggle('on');levels(m.dataset.k,D[m.dataset.k]||{});return}
+  if(c){if(c.hasAttribute('data-auto'))return;if(c.classList.contains('on')||m.querySelectorAll('[data-yc].on').length<3)c.classList.toggle('on');levels(m.dataset.k,D[m.dataset.k]||{});return}
   if(e.target===m||(b&&!b.dataset.yx)){m.hidden=true;return}
   if(!b)return;
   const k=m.dataset.k,cs=[...m.querySelectorAll('[data-yc].on')].map(x=>x.dataset.yc),lv=Object.fromEntries([...m.querySelectorAll('[data-lv]')].map(e=>[e.dataset.lv,+e.value])),n=$('#yn').value.trim(),step=+$('#yr').value,until=$('#yu').value;
-  const set=(k,v)=>{if(v.c.length||v.n)D[k]=v;else delete D[k]};
-  set(k,{c:cs,lv,n});
+  const set=(k,v)=>{if(v.c.length||v.n||Object.values(v.lv||{}).some(Boolean))D[k]=v;else delete D[k]};
+  set(k,{c:cs.filter(c=>!tagged(k,c)),lv,n});
   /* la ripetizione aggiunge le categorie senza cancellare il resto */
   if(step&&until&&cs.length){const d=new Date(k+'T12:00');for(let i=0;i<366;i++){d.setDate(d.getDate()+step);const q=key(d);if(q>until)break;const o=D[q]||{c:[],l:0,n:''};set(q,{...o,c:[...new Set([...(o.c||[]),...cs])].slice(0,3),lv:{...(o.lv||{}),...lv}})}}
   put();m.hidden=true;render();
@@ -2413,6 +2416,19 @@ document.addEventListener('click',e=>{
 });
 HOOK.render.push(()=>{if(tab!=='yp')return;$('#now').innerHTML='';$('#view').innerHTML=view()});
 if(tab==='yp')render();
+})();
+</script>
+<script id="px-js">
+/* Tipo per Year in pixels: task.px, non mostrato nella List */
+(()=>{
+const lab=document.createElement('label');lab.className='note';
+lab.innerHTML='Tipo per Year in pixels <select id="fpx"><option value="">Nessuno</option>'+Object.entries(PXC).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')+'</select>';
+$('#todoOnly').append(lab);
+const sel=$('#fpx');let id=null,n0=0;
+sel.addEventListener('change',e=>{e.stopPropagation();const t=tasks.find(x=>x.id===id);if(t){t.px=sel.value;save()}});
+sel.addEventListener('input',e=>e.stopPropagation());
+HOOK.open.push(t=>{id=t&&!t.note&&!t.pid?t.id:null;n0=tasks.length;sel.value=(id&&t.px)||''});
+HOOK.beforeClose.push(()=>{if(!$('#modal').hidden&&mode==='todo'&&id===null&&!editing&&tasks.length>n0&&sel.value)tasks[tasks.length-1].px=sel.value});
 })();
 </script>
 </body>
