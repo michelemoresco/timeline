@@ -592,6 +592,11 @@ body[data-v=yp] :is(#now,#filters,main>.note),body:not(.ws)[data-v=yp] .foot{dis
 .ypv .ypg{grid-template-columns:20px repeat(12,minmax(0,26px));justify-content:center;align-items:center}
 .ypv .ypg button{width:100%;height:auto;min-height:0;aspect-ratio:1/1;align-self:center}
 #ypm [data-auto]{border-style:dashed}
+/* colonna dei nomi del Gantt ridimensionabile */
+html[style*="--glw"] .gb .gl{width:var(--glw)}
+.glh{position:absolute;top:0;bottom:0;right:0;width:8px;cursor:col-resize;touch-action:none;z-index:5}
+.glh:hover,.glh.on{background:color-mix(in srgb,var(--ac) 45%,transparent)}
+@media (pointer:coarse){.glh{width:16px;background:linear-gradient(var(--bd),var(--bd)) right 3px center/3px 60% no-repeat}}
 </style>
 </head>
 <body>
@@ -2215,7 +2220,7 @@ render();
 <script id="gantt-js">
 /* Gantt: vai a oggi, fatte, in corso, in ritardo */
 (()=>{
-window.gToday=()=>{const gb=$('.gb'),t=gb&&gb.querySelector('.gtd');if(t)gb.scrollTo({left:Math.max(0,t.offsetLeft-(gb.clientWidth-196)/2),behavior:'smooth'})};
+window.gToday=()=>{const gb=$('.gb'),t=gb&&gb.querySelector('.gtd');if(t)gb.scrollTo({left:Math.max(0,t.offsetLeft-(gb.clientWidth-(gb.querySelector('.gl')||{offsetWidth:196}).offsetWidth)/2),behavior:'smooth'})};
 const find=rid=>{const[k,id]=rid.split(':');if(k==='g'){const g=BD.gantt.find(x=>String(x.id)===id);return g&&{o:g,leaf:!(g.subs||[]).length}}
   const x=BD.gantt.flatMap(g=>g.subs||[]).find(x=>String(x.id)===id);return x&&{o:x,leaf:true}};
 const state=x=>x.done?'ok':!x.end?'':x.end<today()?'late':x.start&&x.start<=today()?'now':'';
@@ -2429,6 +2434,43 @@ sel.addEventListener('change',e=>{e.stopPropagation();const t=tasks.find(x=>x.id
 sel.addEventListener('input',e=>e.stopPropagation());
 HOOK.open.push(t=>{id=t&&!t.note&&!t.pid?t.id:null;n0=tasks.length;sel.value=(id&&t.px)||''});
 HOOK.beforeClose.push(()=>{if(!$('#modal').hidden&&mode==='todo'&&id===null&&!editing&&tasks.length>n0&&sel.value)tasks[tasks.length-1].px=sel.value});
+})();
+</script>
+<script id="glw-js">
+/* Gantt: trascina il bordo della colonna dei nomi; doppio clic per tornare al valore iniziale */
+(()=>{
+const K='ray_glw',root=document.documentElement.style;
+try{const w=+localStorage.getItem(K);if(w)root.setProperty('--glw',w+'px')}catch(e){}
+HOOK.render.push(()=>{if(tab!=='gt')return;document.querySelectorAll('.gb .gl').forEach(l=>{if(!l.querySelector('.glh'))l.insertAdjacentHTML('beforeend','<span class="glh" title="Trascina per ridimensionare"></span>')})});
+window.addEventListener('pointerdown',e=>{
+  const h=e.target.closest&&e.target.closest('.glh');if(!h)return;
+  e.preventDefault();e.stopPropagation(); /* non avviare il riordino delle righe */
+  const x=e.clientX,start=h.parentElement.offsetWidth,max=Math.max(160,Math.min(520,h.closest('.gb').clientWidth*.75));let w=0;
+  h.classList.add('on');
+  const move=ev=>{w=Math.round(Math.max(110,Math.min(max,start+ev.clientX-x)));root.setProperty('--glw',w+'px')};
+  const up=()=>{h.classList.remove('on');removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);
+    if(w)try{localStorage.setItem(K,w)}catch(x){}};
+  addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+},true);
+document.addEventListener('dblclick',e=>{if(!e.target.closest('.glh'))return;root.removeProperty('--glw');try{localStorage.removeItem(K)}catch(x){}});
+if(tab==='gt')render();
+})();
+</script>
+<script id="bar-js">
+/* La barra di stato del telefono prende il colore di sfondo dell'app */
+(()=>{
+const meta=document.querySelector('meta[name="theme-color"]'),root=document.documentElement;
+function paint(){
+  const c=getComputedStyle(document.body).backgroundColor,v=(c.match(/[\d.]+/g)||[]).map(Number);
+  if(!v.length)return;
+  /* color() usa valori 0-1, rgb() valori 0-255 */
+  const k=c.startsWith('color(')?255:1,dark=(v[0]*.3+v[1]*.6+v[2]*.1)*k<110;
+  meta.content=c;root.style.colorScheme=dark?'dark':'light';
+}
+HOOK.render.push(paint);
+document.addEventListener('change',e=>{if(e.target.id==='th'||e.target.id==='stl')paint()});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',paint);
+paint();
 })();
 </script>
 </body>
